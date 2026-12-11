@@ -1,0 +1,185 @@
+<!--
+  CAIRN — the full lockup: stones plus wordmark.
+
+  Use where the product introduces itself: the setup wizard, the licensing
+  window, the boot screen, a README header. Where the name is already on screen,
+  use `cairn-mark.svg` instead.
+
+  ── THE WORDMARK IS GEOMETRY, NOT TEXT ─────────────────────────────────────
+  Every letter is a stroked path rather than an SVG <text> element. A <text>
+  wordmark renders in whatever font the viewing machine happens to have, so the
+  logo would be one shape on the author's machine and another on an operator's —
+  and it would change silently, which is the failure mode this codebase is least
+  willing to accept in a thing whose whole job is identity.
+
+  Drawn as strokes on a shared 100-unit cap height with one stroke width, which
+  is what gives the thin geometric weight in the reference. Adjust WEIGHT below
+  and the whole wordmark changes together.
+
+  ── THE DOT IN THE A ───────────────────────────────────────────────────────
+  The A has no crossbar; a teal dot sits where the crossbar would be. That is
+  the one piece of the mark that is not stone or letter, and it is the accent
+  colour used nowhere else in the identity.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 420" width="1180" height="420" role="img" aria-label="CAIRN Trust Fabric">
+  <title>CAIRN Trust Fabric</title>
+  <desc>Four stacked stones beside the word CAIRN, with TRUST FABRIC beneath.</desc>
+
+  <defs>
+    <linearGradient id="cl-s1" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e4ecff"/>
+      <stop offset="0.55" stop-color="#a9c8fb"/>
+      <stop offset="1" stop-color="#3f8bf7"/>
+    </linearGradient>
+    <linearGradient id="cl-s2" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#bcd7fc"/>
+      <stop offset="0.45" stop-color="#5a9af5"/>
+      <stop offset="1" stop-color="#1d5fe0"/>
+    </linearGradient>
+    <linearGradient id="cl-s3" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e8eefc"/>
+      <stop offset="0.38" stop-color="#9dbdf8"/>
+      <stop offset="1" stop-color="#1b4fd6"/>
+    </linearGradient>
+    <linearGradient id="cl-s4" x1="0.05" y1="0.1" x2="0.95" y2="0.85">
+      <stop offset="0" stop-color="#eef2fd"/>
+      <stop offset="0.36" stop-color="#c3d4fa"/>
+      <stop offset="0.72" stop-color="#3f6ce6"/>
+      <stop offset="1" stop-color="#1b3ea8"/>
+    </linearGradient>
+    <linearGradient id="cl-shade" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#0a1226" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#0a1226" stop-opacity="0.20"/>
+    </linearGradient>
+    <linearGradient id="cl-sheen" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ── The stones ──────────────────────────────────────────────────────── -->
+  <g transform="translate(20 30) scale(0.68)">
+    <g transform="rotate(-3 256 400)">
+      <ellipse cx="256" cy="416" rx="186" ry="70" fill="url(#cl-shade)"/>
+      <ellipse cx="256" cy="404" rx="186" ry="70" fill="url(#cl-s4)"/>
+      <ellipse cx="188" cy="376" rx="92" ry="26" fill="url(#cl-sheen)"/>
+    </g>
+    <g transform="rotate(-6 248 292)">
+      <ellipse cx="248" cy="304" rx="146" ry="58" fill="url(#cl-shade)"/>
+      <ellipse cx="248" cy="294" rx="146" ry="58" fill="url(#cl-s3)"/>
+      <ellipse cx="196" cy="272" rx="74" ry="21" fill="url(#cl-sheen)"/>
+    </g>
+    <g transform="rotate(-10 270 200)">
+      <ellipse cx="270" cy="211" rx="102" ry="45" fill="url(#cl-shade)"/>
+      <ellipse cx="270" cy="202" rx="102" ry="45" fill="url(#cl-s2)"/>
+      <ellipse cx="242" cy="184" rx="60" ry="18" fill="url(#cl-sheen)"/>
+    </g>
+    <g transform="rotate(-17 244 128)">
+      <ellipse cx="244" cy="138" rx="78" ry="36" fill="url(#cl-shade)"/>
+      <ellipse cx="244" cy="130" rx="78" ry="36" fill="url(#cl-s1)"/>
+      <ellipse cx="224" cy="115" rx="46" ry="15" fill="url(#cl-sheen)"/>
+    </g>
+  </g>
+
+  <!-- ── CAIRN ───────────────────────────────────────────────────────────────
+       Cap height 100, drawn at 1.28x. Stroke 5.5 on the 100 grid is the thin
+       geometric weight of the reference; going heavier closes the counters in
+       the R and the mark stops reading as engineered.
+  -->
+  <g transform="translate(452 128) scale(1.28)"
+     fill="none" stroke="#ffffff" stroke-width="5.5"
+     stroke-linecap="butt" stroke-linejoin="miter">
+    <!-- C — a circle open on the right, cut at ±40 degrees. -->
+    <path d="M 83.7 21.7 A 44 44 0 1 0 83.7 78.3"/>
+
+    <!-- A — no crossbar. The dot below replaces it. -->
+    <g transform="translate(134 0)">
+      <path d="M 0 100 L 43 0 L 86 100"/>
+    </g>
+
+    <!-- I -->
+    <path d="M 268 0 L 268 100"/>
+
+    <!-- R — stem, half-round bowl, straight leg. -->
+    <g transform="translate(314 0)">
+      <path d="M 0 0 L 0 100"/>
+      <path d="M 0 0 L 46 0 A 26 26 0 0 1 46 52 L 0 52"/>
+      <path d="M 44 52 L 82 100"/>
+    </g>
+
+    <!-- N -->
+    <g transform="translate(444 0)">
+      <path d="M 0 100 L 0 0 L 72 100 L 72 0"/>
+    </g>
+  </g>
+
+  <!-- The teal dot, outside the stroked group so it fills rather than strokes.
+       Positioned on the A's optical centre, slightly above the midpoint of the
+       two diagonals so it sits in the visual middle of the triangle rather than
+       the arithmetic one. -->
+  <circle cx="678.5" cy="212" r="9.5" fill="#14b8c6"/>
+
+  <!-- ── TRUST FABRIC ────────────────────────────────────────────────────────
+       Same construction at 0.30x, so the two words are one system. Tracked much
+       wider than the main word, which is what keeps a small line legible without
+       needing more weight.
+  -->
+  <g transform="translate(456 296) scale(0.30)"
+     fill="none" stroke="#e6ecf7" stroke-width="6.5"
+     stroke-linecap="butt" stroke-linejoin="miter">
+    <!-- T -->
+    <g transform="translate(0 0)">
+      <path d="M 0 0 L 62 0"/><path d="M 31 0 L 31 100"/>
+    </g>
+    <!-- R -->
+    <g transform="translate(122 0)">
+      <path d="M 0 0 L 0 100"/>
+      <path d="M 0 0 L 42 0 A 24 24 0 0 1 42 48 L 0 48"/>
+      <path d="M 40 48 L 76 100"/>
+    </g>
+    <!-- U -->
+    <g transform="translate(258 0)">
+      <path d="M 0 0 L 0 62 A 36 38 0 0 0 72 62 L 72 0"/>
+    </g>
+    <!-- S -->
+    <g transform="translate(390 0)">
+      <path d="M 76 22 C 76 6 56 0 40 0 C 20 0 6 11 6 26 C 6 43 24 47 42 51 C 60 55 78 60 78 76 C 78 92 62 100 40 100 C 20 100 2 93 0 77"/>
+    </g>
+    <!-- T -->
+    <g transform="translate(528 0)">
+      <path d="M 0 0 L 62 0"/><path d="M 31 0 L 31 100"/>
+    </g>
+
+    <!-- word space -->
+
+    <!-- F -->
+    <g transform="translate(714 0)">
+      <path d="M 0 100 L 0 0 L 60 0"/><path d="M 0 49 L 46 49"/>
+    </g>
+    <!-- A — crossbar present here. At this size an open A reads as a lambda,
+         and the dot device belongs to the primary wordmark alone. -->
+    <g transform="translate(834 0)">
+      <path d="M 0 100 L 40 0 L 80 100"/><path d="M 14 66 L 66 66"/>
+    </g>
+    <!-- B -->
+    <g transform="translate(974 0)">
+      <path d="M 0 0 L 0 100"/>
+      <path d="M 0 0 L 40 0 A 24 24 0 0 1 40 48 L 0 48"/>
+      <path d="M 0 48 L 44 48 A 26 26 0 0 1 44 100 L 0 100"/>
+    </g>
+    <!-- R -->
+    <g transform="translate(1104 0)">
+      <path d="M 0 0 L 0 100"/>
+      <path d="M 0 0 L 42 0 A 24 24 0 0 1 42 48 L 0 48"/>
+      <path d="M 40 48 L 76 100"/>
+    </g>
+    <!-- I -->
+    <g transform="translate(1240 0)">
+      <path d="M 0 0 L 0 100"/>
+    </g>
+    <!-- C -->
+    <g transform="translate(1300 0)">
+      <path d="M 83.7 21.7 A 44 44 0 1 0 83.7 78.3"/>
+    </g>
+  </g>
+</svg>

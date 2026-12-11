@@ -1,0 +1,18 @@
+{
+  "_comment": "Default MCP servers seeded into the vault on first run. Playwright is included because CAIRN's search path escalates to browser tools when a plain text search cannot answer a question — without it, that fallback has nothing to escalate to and the user simply gets no answer.",
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless"],
+      "timeoutMs": 30000
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "{VAULT_DIR}"]
+    },
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    }
+  }
+}

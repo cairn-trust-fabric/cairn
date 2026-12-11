@@ -79,7 +79,7 @@ curl -X POST http://localhost:3000/api/v2/reason \
   -H "Content-Type: application/json" \
   -d '{
     "query": "What architecture decisions govern our cloud deployment?",
-    "identity": { "username": "chris", "clearance": "CONFIDENTIAL", "projects": ["*"] }
+    "identity": { "username": "alex", "clearance": "CONFIDENTIAL", "projects": ["*"] }
   }'
 ```
 

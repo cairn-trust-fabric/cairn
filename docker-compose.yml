@@ -1,0 +1,72 @@
+# CAIRN headless service engine, with a containerised Ollama beside it.
+#
+#     docker compose up --build
+#     curl http://localhost:3000/api/health
+#
+# First run on 2026-08-22 (ROADMAP-V3 R5a). Read docs/DEPLOY-CONTAINER.md before
+# deploying this anywhere real -- it states what this deployment CANNOT do, and
+# the answer is not nothing.
+
+services:
+  cairn-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cairn-enterprise-engine
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # The control plane binds 127.0.0.1 by default (config/index.js). A
+      # container that binds loopback publishes nothing through `ports:` above, so
+      # the container deployment opts in explicitly. Everything reaching the port
+      # from outside loopback still needs the session token from the vault --
+      # this exposes the port, it does not remove the auth boundary.
+      - CAIRN_BIND_HOST=0.0.0.0
+      - CAIRN_AGENT_NAME=CAIRN Cluster Node
+      # Read by config/index.js. The default is 127.0.0.1, which inside a
+      # container is the container itself -- so without this the fleet reports
+      # Ollama missing while it runs perfectly well one service away.
+      - OLLAMA_URL=http://ollama:11434
+    volumes:
+      # One volume. The vault IS the state: ledger, memory database, audit log,
+      # secrets, policy. The previous file also mounted `cairn-memory:/app/memory_db`
+      # and `cairn-logs:/app/logs`, and nothing has ever written to either --
+      # `memory.db` and `cairn.log` both live in the vault. Two volumes that
+      # collect nothing look like backups until someone restores from one.
+      - cairn-vault:/app/vault
+
+      # ── THE DOCKER SOCKET IS DELIBERATELY NOT MOUNTED ──────────────────────
+      # Uncommenting the line below gives CAIRN's sandbox a daemon to talk to,
+      # and gives the container ROOT-EQUIVALENT CONTROL OF THE HOST. That is not
+      # a deployment detail, it is a privilege decision, and it belongs to
+      # whoever runs the host rather than to this file.
+      #
+      # Without it, verified execution (CRUCIBLE) DOES NOT WORK in this
+      # deployment -- measured, not assumed. See docs/DEPLOY-CONTAINER.md and the
+      # platform row in docs/CLAIMS.md.
+      #
+      #   - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - ollama
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: cairn-ollama-runtime
+    restart: unless-stopped
+    ports:
+      - '11434:11434'
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  cairn-vault:
+  ollama-data:

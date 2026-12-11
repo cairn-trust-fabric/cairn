@@ -4,12 +4,9 @@ Thank you for your interest in CAIRN Trust Fabric.
 
 ## Licence, and what happens to what you send
 
-CAIRN Trust Fabric is published under the **Business Source License 1.1** (see
-[LICENSE](LICENSE)). It is source-available rather than OSI open source: you may
-run it, modify it and self-host it, including in production and inside a
-commercial organisation. What you may not do is offer it to third parties as a
-competing hosted service. Each version converts to Apache 2.0 four years after
-its release.
+CAIRN Trust Fabric is published under the **Apache License 2.0** (see
+[LICENSE](LICENSE)), from 2026-12-11. Releases up to 2.10.18 were distributed
+under the Business Source License 1.1.
 
 **By submitting a contribution you certify the Developer Certificate of Origin
 ([DCO 1.1](https://developercertificate.org/))** — in short, that you wrote the
@@ -25,7 +22,7 @@ git commit -s -m "your message"
 which appends `Signed-off-by: Your Name <your@email>` using your `git config`
 identity. Use your real name.
 
-Contributions are accepted under the same licence as the project. If your
+Contributions are accepted under the same licence as the project (Apache 2.0, section 5). If your
 employer holds rights in your work, get their agreement before you send it.
 
 ## How to contribute
@@ -35,10 +32,11 @@ employer holds rights in your work, get their agreement before you send it.
 3. **Documentation and examples**: contributions to integration examples,
    documentation guides and sandbox policy recipes are welcome.
 
-This repository is the public face of CAIRN — documentation, examples and
-releases. The implementation is developed privately, so a pull request changing
-behaviour has nowhere here to land; open an issue describing the change instead
-and it can be discussed against the real tree.
+4. **Code**: pull requests are welcome. Run `npm ci`, `npm test`, `npm run lint`
+   and `npm run format:check` first; CI runs the same. This repository is a
+   curated export of the maintainers' working tree, so an accepted change is
+   applied there and arrives back here with the next export, credited to you.
+   For anything larger than a fix, open an issue first.
 
 ## A note on claims
 

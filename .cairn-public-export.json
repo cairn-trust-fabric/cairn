@@ -1,0 +1,19 @@
+{
+  "what": "A curated export of the CAIRN source (scripts/export-public-source.mjs in the maintainers' repository).",
+  "exportedFrom": "0900108e64f59e65ff4e8391bdbd1b7e9127b4ad",
+  "surfaces": [
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "SETUP.md",
+    "USAGE.md",
+    "docs/user/",
+    "docs/CAIRN_V2_ENTERPRISE_USER_MANUAL.md",
+    "docs/ENTERPRISE_DEPLOYMENT_GUIDE.md",
+    "docs/ENTERPRISE_INSTALLATION_WALKTHROUGH.md",
+    "examples/",
+    "validation/",
+    ".github/ISSUE_TEMPLATE/"
+  ]
+}

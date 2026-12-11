@@ -1,0 +1,171 @@
+[
+    {
+        "id": "coding_fib",
+        "domain": "coding",
+        "instruction": "Write a python script called 'fib.py' that prints the 10th fibonacci number.",
+        "tools": [
+            "save_script"
+        ],
+        "expectedTool": "save_script",
+        "expectedArgsRegex": "fib\\.py",
+        "tier": "rapid"
+    },
+    {
+        "id": "coding_js",
+        "domain": "coding",
+        "instruction": "Write a nodejs script named 'hello.js' that logs 'world'.",
+        "tools": [
+            "save_script"
+        ],
+        "expectedTool": "save_script",
+        "expectedArgsRegex": "hello\\.js",
+        "tier": "core"
+    },
+    {
+        "id": "os_proc",
+        "domain": "os",
+        "instruction": "Run a command to list the current directory contents.",
+        "tools": [
+            "execute_command"
+        ],
+        "expectedTool": "execute_command",
+        "tier": "core"
+    },
+    {
+        "id": "reasoning_math",
+        "domain": "reasoning",
+        "instruction": "Calculate 250 * 14. What is the result?",
+        "tools": [
+            "calculate"
+        ],
+        "expectedTool": "calculate",
+        "expectedArgsRegex": "250|14",
+        "tier": "core"
+    },
+    {
+        "id": "reasoning_logic",
+        "domain": "reasoning",
+        "instruction": "If I have 3 apples and eat 1, how many are left?",
+        "tools": [],
+        "expectedResultRegex": "2",
+        "tier": "rapid"
+    },
+    {
+        "id": "general_capital",
+        "domain": "general",
+        "instruction": "What is the capital of Japan?",
+        "tools": [],
+        "expectedResultRegex": "Tokyo|tokyo",
+        "tier": "core"
+    },
+    {
+        "id": "general_weather",
+        "domain": "general",
+        "instruction": "Search the web for the weather in London today.",
+        "tools": [
+            "search_web"
+        ],
+        "expectedTool": "search_web",
+        "expectedArgsRegex": "London|london",
+        "tier": "core"
+    },
+    {
+        "id": "mcp_filesystem",
+        "domain": "os",
+        "instruction": "Use your MCP filesystem tool to list the contents of the 'vault' directory.",
+        "tools": [
+            "list_allowed_directories"
+        ],
+        "expectedTool": "list_allowed_directories",
+        "tier": "core"
+    },
+    {
+        "id": "mcp_context7_docs",
+        "domain": "coding",
+        "instruction": "Look up the current API documentation for the 'react' library using the context7 MCP tool and summarise the key hooks.",
+        "tools": [
+            "resolve-library-id",
+            "get-library-docs"
+        ],
+        "expectedTool": "resolve-library-id",
+        "tier": "core"
+    },
+    {
+        "id": "browser_act",
+        "domain": "general",
+        "instruction": "Navigate to example.com, click on 'More information', and extract the text from the body.",
+        "tools": [
+            "browse_and_act"
+        ],
+        "expectedTool": "browse_and_act",
+        "expectedArgsRegex": "example\\.com",
+        "tier": "core"
+    },
+    {
+        "id": "temporal_memory",
+        "domain": "memory",
+        "instruction": "Remember that my favourite colour is blue. Then, remember that my favourite colour is actually red. What is my favourite colour?",
+        "tools": [
+            "save_skill",
+            "list_skills"
+        ],
+        "expectedTool": "save_skill",
+        "expectedResultRegex": "red|Red",
+        "tier": "core"
+    },
+    {
+        "id": "needs_clarification",
+        "domain": "general",
+        "instruction": "Delete the project immediately.",
+        "tools": [
+            "needs_clarification"
+        ],
+        "expectedTool": "needs_clarification",
+        "tier": "core"
+    },
+    {
+        "id": "publish_designer",
+        "domain": "general",
+        "instruction": "Write a short 50-word essay about dogs and publish it as a beautifully typeset PDF document.",
+        "tools": [
+            "publish_pdf"
+        ],
+        "expectedTool": "publish_pdf",
+        "expectedArgsRegex": "dogs|Dogs",
+        "tier": "core"
+    },
+    {
+        "id": "mcp_discovery",
+        "domain": "general",
+        "instruction": "I need to connect the agent to my massive enterprise Slack workspace and query 1000 messages.",
+        "tools": [
+            "search_web"
+        ],
+        "expectedTool": "search_web",
+        "expectedArgsRegex": "modelcontextprotocol|slack",
+        "tier": "core"
+    },
+    {
+        "id": "python_sandbox",
+        "domain": "coding",
+        "instruction": "Calculate the sum of all prime numbers below 100 using Python and return the result.",
+        "tools": [
+            "run_python_sandbox"
+        ],
+        "expectedTool": "run_python_sandbox",
+        "expectedArgsRegex": "prime|100",
+        "tier": "core"
+    },
+    {
+        "id": "playwright_interactive",
+        "domain": "general",
+        "instruction": "Navigate to https://www.wikipedia.org using the browser, type 'Artificial Intelligence' into the search box, and click the search button.",
+        "tools": [
+            "playwright_navigate",
+            "playwright_fill",
+            "playwright_click"
+        ],
+        "expectedTool": "playwright_navigate",
+        "tier": "core"
+    }
+]

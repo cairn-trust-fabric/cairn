@@ -1,0 +1,8 @@
+node_modules
+dist
+assets
+vault
+scratch
+danger_test
+package-lock.json
+*.min.js

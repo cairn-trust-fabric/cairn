@@ -1,0 +1,23 @@
+﻿[Unit]
+Description=CAIRN Enterprise AI Headless Hub Service
+Documentation=https://github.com/cairn-trust-fabric/cairn
+After=network.target ollama.service
+
+[Service]
+Type=simple
+User=cairn
+Group=cairn
+WorkingDirectory=/opt/cairn
+ExecStart=/usr/bin/node /opt/cairn/src/server-entry.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=PORT=3000
+
+# Security Hardening
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

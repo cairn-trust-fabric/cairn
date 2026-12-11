@@ -1,0 +1,112 @@
+{
+  "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
+  "appId": "com.cairn.desktop",
+  "productName": "CAIRN Trust Fabric",
+  "copyright": "Copyright © 2026 CAIRN Enterprise Systems",
+  "directories": {
+    "output": "dist",
+    "buildResources": "build"
+  },
+  "npmRebuild": false,
+  "afterPack": "./scripts/electron-fuses.cjs",
+  "files": [
+    "src/**/*",
+    "public/**/*",
+    "config/**/*",
+    "tools/**/*",
+    "examples/**/*",
+    "bin/**/*",
+    "assets/**/*",
+    "!assets/models/**/*",
+    "package.json",
+    "LICENSE",
+    "NOTICE",
+    "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+    "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+    "!**/node_modules/*.d.ts",
+    "!**/node_modules/.bin",
+    "!**/node_modules/onnxruntime-node/**",
+    "!**/node_modules/@huggingface/transformers/dist/*.node.*",
+    "!tests/**/*",
+    "!dist/**/*",
+    "!tools/licence-minter/**",
+  "!tools/cairn-metrics/**",
+  "!tools/licence-server.js",
+  "!tools/license-cli.js",
+  "!ISSUER-PRIVATE-KEY.pem",
+    "!**/ISSUER-PRIVATE-KEY.pem",
+    "!**/*.private.pem",
+    "!config/key_backups/**/*",
+    "!vault/**/*",
+    "!scratch/**/*",
+    "!danger_test/**/*"
+  ],
+  "asarUnpack": ["bin/**/*", "tools/cairn-aggregate/**/*", "public/assets/icon.ico", "public/assets/icon.png", "public/assets/tray-16.png", "public/assets/tray-32.png"],
+  "extraMetadata": {
+    "main": "src/desktop/main.js"
+  },
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "public/assets/icon.ico",
+    "signtoolOptions": {
+      "signingHashAlgorithms": ["sha256"],
+      "sign": "./scripts/sign-windows.js"
+    },
+    "verifyUpdateCodeSignature": false
+  },
+  "nsis": {
+    "artifactName": "CAIRN-Trust-Fabric-Setup-${version}.${ext}",
+    "differentialPackage": false,
+    "oneClick": false,
+    "perMachine": true,
+    "allowElevation": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "CAIRN Trust Fabric",
+    "installerIcon": "build/icon.ico",
+    "uninstallerIcon": "build/icon.ico",
+    "installerHeaderIcon": "build/icon.ico",
+    "runAfterFinish": true,
+    "include": "build/installer.nsh",
+    "deleteAppDataOnUninstall": false,
+    "allowToChangeInstallationDirectory": true,
+    "menuCategory": false
+  },
+  "mac": {
+    "target": ["dmg", "pkg"],
+    "category": "public.app-category.productivity",
+    "hardenedRuntime": true,
+    "gatekeeperAssess": false,
+    "entitlements": "build/entitlements.mac.plist",
+    "entitlementsInherit": "build/entitlements.mac.plist",
+    "notarize": false
+  },
+  "linux": {
+    "target": ["AppImage", "deb"],
+    "category": "Utility",
+    "icon": "public/assets/icon.png"
+  },
+  "appImage": {
+    "artifactName": "CAIRN-Trust-Fabric-${version}.${ext}"
+  },
+  "deb": {
+    "depends": [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libuuid1",
+      "libsecret-1-0",
+      "libgbm1",
+      "libasound2"
+    ]
+  }
+}

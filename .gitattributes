@@ -1,0 +1,26 @@
+# Normalise line endings so the repository never again accumulates a
+# whitespace-only diff (73 files / 25,650 lines of pure CRLF churn were
+# cleared on 2026-08-01). Text is stored as LF in the repository; Git
+# converts on checkout according to each developer's core.autocrlf.
+* text=auto eol=lf
+
+# Windows-native scripts that some tooling expects with CRLF.
+# PowerShell itself handles LF fine, but signed/packaged .cmd and .bat
+# files are safer left as CRLF.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary — never touch, never diff.
+*.png  binary
+*.ico  binary
+*.jpg  binary
+*.gif  binary
+*.wav  binary
+*.onnx binary
+*.exe  binary
+*.msi  binary
+*.dll  binary
+*.node binary
+*.gz   binary
+*.zip  binary
+*.db   binary

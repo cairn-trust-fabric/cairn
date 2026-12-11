@@ -1,0 +1,125 @@
+[
+  {
+    "runNumber": 1,
+    "timestamp": "2026-07-24T22:51:38.903Z",
+    "pillars": {
+      "cairn": {
+        "durationMs": 495,
+        "success": true,
+        "details": "PC Diagnostics tool executed cleanly via CAIRN gatekeeper facade."
+      },
+      "path": {
+        "durationMs": 6509,
+        "success": true,
+        "subtaskCount": 3,
+        "details": "Decomposed goal into 3 structured execution steps."
+      },
+      "beacon": {
+        "durationMs": 1562,
+        "modelUsed": "gemma2:9b",
+        "success": true,
+        "responseSnippet": "## System Status: Green\n\n**Telemetry:** All core systems within operational para..."
+      },
+      "compass": {
+        "durationMs": 0,
+        "success": true,
+        "details": "Audit entry written to JSONL ledger cleanly."
+      },
+      "atlas": {
+        "durationMs": 7,
+        "success": true,
+        "contextLength": 0,
+        "details": "Retrieved 0 chars of compiled memory context."
+      },
+      "forge": {
+        "durationMs": 53,
+        "success": true,
+        "syntaxValid": true,
+        "details": "Syntax verified cleanly"
+      }
+    },
+    "totalDurationMs": 8628
+  },
+  {
+    "runNumber": 2,
+    "timestamp": "2026-07-24T22:51:49.537Z",
+    "pillars": {
+      "cairn": {
+        "durationMs": 447,
+        "success": true,
+        "details": "PC Diagnostics tool executed cleanly via CAIRN gatekeeper facade."
+      },
+      "path": {
+        "durationMs": 6683,
+        "success": true,
+        "subtaskCount": 3,
+        "details": "Decomposed goal into 3 structured execution steps."
+      },
+      "beacon": {
+        "durationMs": 1099,
+        "modelUsed": "gemma2:9b",
+        "success": true,
+        "responseSnippet": "System telemetry: All core systems nominal, within operational parameters. Netwo..."
+      },
+      "compass": {
+        "durationMs": 1,
+        "success": true,
+        "details": "Audit entry written to JSONL ledger cleanly."
+      },
+      "atlas": {
+        "durationMs": 1,
+        "success": true,
+        "contextLength": 0,
+        "details": "Retrieved 0 chars of compiled memory context."
+      },
+      "forge": {
+        "durationMs": 123,
+        "success": true,
+        "syntaxValid": true,
+        "details": "Syntax verified cleanly"
+      }
+    },
+    "totalDurationMs": 8354
+  },
+  {
+    "runNumber": 3,
+    "timestamp": "2026-07-24T22:51:59.893Z",
+    "pillars": {
+      "cairn": {
+        "durationMs": 471,
+        "success": true,
+        "details": "PC Diagnostics tool executed cleanly via CAIRN gatekeeper facade."
+      },
+      "path": {
+        "durationMs": 6517,
+        "success": true,
+        "subtaskCount": 3,
+        "details": "Decomposed goal into 3 structured execution steps."
+      },
+      "beacon": {
+        "durationMs": 1824,
+        "modelUsed": "gemma2:9b",
+        "success": true,
+        "responseSnippet": "## System Status: Green\n\n* **Telemetry:** All sensors reporting within expected ..."
+      },
+      "compass": {
+        "durationMs": 0,
+        "success": true,
+        "details": "Audit entry written to JSONL ledger cleanly."
+      },
+      "atlas": {
+        "durationMs": 1,
+        "success": true,
+        "contextLength": 0,
+        "details": "Retrieved 0 chars of compiled memory context."
+      },
+      "forge": {
+        "durationMs": 52,
+        "success": true,
+        "syntaxValid": true,
+        "details": "Syntax verified cleanly"
+      }
+    },
+    "totalDurationMs": 8865
+  }
+]

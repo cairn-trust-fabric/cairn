@@ -1,23 +1,36 @@
 CAIRN Trust Fabric
 Copyright (c) 2026 CAIRN Enterprise Systems
 
-This product is licensed under the Business Source License 1.1. See LICENSE.
+Licensed under the Apache License, Version 2.0. See LICENSE.
 
-  On 2030-08-23 the licence for each version released under these terms
-  converts automatically to the Apache License, Version 2.0.
+  From 2026-12-11 the source of CAIRN Trust Fabric is published under the
+  Apache License 2.0. Releases up to and including 2.10.18 were distributed
+  under the Business Source License 1.1, and those copies remain under the
+  terms they were distributed with.
+
+COMMERCIAL EDITIONS
+
+The Team, Enterprise and Partner editions are commercial agreements. They
+provide a signed licence that turns on evidence export and signed policy
+distribution in CAIRN's official builds, support, and, for Partner, permission
+to offer a managed service under the CAIRN name. The Apache License lets anyone
+modify the software, including its licence checks; the editions are sold on
+what that does not provide: support, the name, and a signed record of what a
+licence holder is entitled to.
 
 TRADEMARKS
 
 "CAIRN", "CAIRN Trust Fabric", "CAIRN ETP" and the stacked cairn logo are
-trademarks of CAIRN Enterprise Systems. The Business Source License grants
-rights in the software and grants no rights in these marks.
+trademarks of CAIRN Enterprise Systems. The Apache License grants no rights in
+these marks (section 6).
 
 You may state accurately that your work uses, integrates with, or is built on
 CAIRN Trust Fabric. You may not use these marks as the name of your own product
 or service, or in any way that suggests your work is produced, endorsed, or
-certified by CAIRN Enterprise Systems.
+certified by CAIRN Enterprise Systems. Offering CAIRN as a managed service under
+the CAIRN name needs written permission, which the Partner edition provides.
 
-A fork is welcome under the licence terms. It needs its own name.
+A fork is welcome under the licence. It needs its own name.
 
 THIRD-PARTY SOFTWARE
 

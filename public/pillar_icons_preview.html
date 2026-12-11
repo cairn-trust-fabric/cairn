@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>CAIRN — The Seven Pillar Icon Suite</title>
+        <style>
+            :root {
+                --bg-page: #070c18;
+                --bg-card: #0d1527;
+                --bg-card-hover: #131e36;
+                --bg-plate: #111a2f;
+                --border: #1e293b;
+                --border-hover: #3b82f6;
+                --text-main: #f8fafc;
+                --text-sec: #cbd5e1;
+                --text-muted: #94a3b8;
+                --cairn-blue: #3f8bf7;
+                --path-cyan: #36cfc9;
+                --beacon-amber: #ffc53d;
+                --compass-purple: #b37feb;
+                --atlas-cobalt: #40a9ff;
+                --forge-orange: #ff7a45;
+                --crucible-magenta: #f759ab;
+                --accelerator-emerald: #00e599;
+                --fleet-cyan: #13c2c2;
+                --settings-blue: #597ef7;
+            }
+
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            body {
+                background-color: var(--bg-page);
+                color: var(--text-main);
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+                padding: 40px 24px;
+                line-height: 1.5;
+            }
+
+            .container {
+                max-width: 1280px;
+                margin: 0 auto;
+            }
+
+            .header {
+                text-align: center;
+                margin-bottom: 48px;
+            }
+
+            .brand-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 16px;
+                background: rgba(63, 139, 247, 0.12);
+                border: 1px solid rgba(63, 139, 247, 0.3);
+                border-radius: 9999px;
+                font-size: 12px;
+                font-weight: 600;
+                color: #93c5fd;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                margin-bottom: 16px;
+            }
+
+            h1 {
+                font-size: 34px;
+                font-weight: 700;
+                margin-bottom: 10px;
+                background: linear-gradient(135deg, #ffffff 40%, #93c5fd 100%);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+
+            .subtitle {
+                font-size: 16px;
+                color: var(--text-muted);
+                max-width: 760px;
+                margin: 0 auto;
+            }
+
+            .section-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 1px solid var(--border);
+                padding-bottom: 14px;
+                margin-bottom: 28px;
+            }
+
+            .section-title {
+                font-size: 22px;
+                font-weight: 600;
+                color: var(--text-main);
+            }
+
+            .section-badge {
+                font-size: 12px;
+                color: #60a5fa;
+                background: rgba(59, 130, 246, 0.1);
+                padding: 4px 12px;
+                border-radius: 6px;
+                border: 1px solid rgba(59, 130, 246, 0.2);
+            }
+
+            /* Pillars 7 Cards Grid */
+            .pillars-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+                gap: 28px;
+                margin-bottom: 60px;
+            }
+
+            .pillar-card {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 18px;
+                padding: 28px;
+                display: flex;
+                flex-direction: column;
+                position: relative;
+                overflow: hidden;
+                transition:
+                    transform 0.2s,
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+
+            .pillar-card:hover {
+                transform: translateY(-4px);
+                border-color: var(--pillar-color, #3b82f6);
+                box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+                background: var(--bg-card-hover);
+            }
+
+            .pillar-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: var(--pillar-color, #3b82f6);
+            }
+
+            .card-top {
+                display: flex;
+                align-items: center;
+                gap: 20px;
+                margin-bottom: 20px;
+            }
+
+            .icon-preview-box {
+                width: 96px;
+                height: 96px;
+                flex-shrink: 0;
+                border-radius: 22px;
+                overflow: hidden;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+                background: #070c18;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .icon-preview-box img {
+                width: 100%;
+                height: 100%;
+                display: block;
+            }
+
+            .pillar-meta {
+                flex: 1;
+            }
+
+            .pillar-name {
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                color: #ffffff;
+                margin-bottom: 2px;
+            }
+
+            .pillar-tagline {
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--pillar-color, #94a3b8);
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                margin-bottom: 6px;
+            }
+
+            .pillar-palette-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-size: 11px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                color: #cbd5e1;
+                background: rgba(255, 255, 255, 0.06);
+                padding: 3px 8px;
+                border-radius: 4px;
+            }
+
+            .dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--pillar-color, #3b82f6);
+                box-shadow: 0 0 8px var(--pillar-color, #3b82f6);
+            }
+
+            .pillar-description {
+                font-size: 14px;
+                color: var(--text-muted);
+                line-height: 1.5;
+                margin-bottom: 24px;
+            }
+
+            /* Asset Sizes Matrix */
+            .asset-row-title {
+                font-size: 12px;
+                font-weight: 600;
+                text-transform: uppercase;
+                color: #64748b;
+                letter-spacing: 0.06em;
+                margin-bottom: 10px;
+            }
+
+            .size-strip {
+                display: flex;
+                align-items: flex-end;
+                gap: 12px;
+                background: rgba(0, 0, 0, 0.3);
+                border: 1px solid rgba(255, 255, 255, 0.04);
+                border-radius: 12px;
+                padding: 14px 18px;
+                margin-bottom: 20px;
+            }
+
+            .size-item {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .size-item img {
+                display: block;
+                border-radius: 4px;
+            }
+
+            .size-label {
+                font-size: 10px;
+                color: #64748b;
+                font-family: monospace;
+            }
+
+            /* Formats Badges */
+            .format-tags {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                margin-top: auto;
+            }
+
+            .format-badge {
+                font-size: 11px;
+                padding: 3px 8px;
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 6px;
+                color: #94a3b8;
+            }
+
+            .format-badge.highlight {
+                color: var(--pillar-color, #3b82f6);
+                border-color: rgba(255, 255, 255, 0.15);
+                background: rgba(255, 255, 255, 0.08);
+            }
+
+            /* Overview Banner */
+            .overview-banner {
+                background: linear-gradient(180deg, #0d1527 0%, #070c18 100%);
+                border: 1px solid var(--border);
+                border-radius: 18px;
+                padding: 32px;
+                text-align: center;
+                margin-bottom: 48px;
+            }
+
+            .overview-image {
+                max-width: 720px;
+                width: 100%;
+                border-radius: 14px;
+                margin: 20px auto 0 auto;
+                display: block;
+                box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+                border: 1px solid var(--border);
+            }
+
+            /* Footer */
+            .footer {
+                text-align: center;
+                font-size: 13px;
+                color: #64748b;
+                border-top: 1px solid var(--border);
+                padding-top: 24px;
+                margin-top: 40px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <div class="brand-badge">CAIRN Trust Fabric &bull; Production Asset Suite</div>
+                <h1>The Seven Pillar Icon System</h1>
+                <p class="subtitle">
+                    Complete vector and multi-resolution raster icon suite rendered in the official Premium Frosted
+                    style. Built for native desktop integration, web app consoles, and public marketing sites.
+                </p>
+            </div>
+
+            <!-- Master Suite Visual Banner -->
+            <div class="overview-banner">
+                <h3 style="font-size: 20px; color: #f8fafc; margin-bottom: 8px">
+                    Unified 7-Pillar Architectural Suite
+                </h3>
+                <p style="font-size: 14px; color: #94a3b8; max-width: 640px; margin: 0 auto">
+                    Standardised on 512&times;512 dark navy squircle plates (<code>#111a2f &rarr; #070c18</code>, 22%
+                    radius), precision frosted glass geometry, ambient occlusion, and signature pillar glows.
+                </p>
+                <img
+                    class="overview-image"
+                    src="./assets/pillar-preview/cairn_squircle_pillars_1787677353442.jpg"
+                    alt="CAIRN Seven Pillar Icons Overview"
+                />
+            </div>
+
+            <div class="section-header">
+                <span class="section-title">Individual Pillar Assets & Resolution Matrix</span>
+                <span class="section-badge">12 Files per Pillar &bull; SVG, ICO, PNG</span>
+            </div>
+
+            <div class="pillars-grid">
+                <!-- 1. CAIRN -->
+                <div class="pillar-card" style="--pillar-color: var(--cairn-blue)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/cairn/cairn-128.png" alt="CAIRN Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">CAIRN</div>
+                            <div class="pillar-tagline">Trust & Security Gate</div>
+                            <div class="pillar-palette-chip"><span class="dot"></span> #3F8BF7 &bull; Sapphire</div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Stacked balancing cairn stones representing structural equilibrium, architectural stability, and
+                        default-deny security gating.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/cairn/cairn-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/cairn/cairn-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/cairn/cairn-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/cairn/cairn-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">cairn-icon.svg</span>
+                        <span class="format-badge highlight">cairn-mark.svg</span>
+                        <span class="format-badge">cairn.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 2. PATH -->
+                <div class="pillar-card" style="--pillar-color: var(--path-cyan)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/path/path-128.png" alt="PATH Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">PATH</div>
+                            <div class="pillar-tagline">Workflow Intelligence</div>
+                            <div class="pillar-palette-chip"><span class="dot"></span> #36CFC9 &bull; Kinetic Cyan</div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Converging multi-route trajectories uniting in an illuminated decision nexus diamond for
+                        deterministic agent orchestration.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/path/path-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/path/path-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/path/path-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/path/path-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">path-icon.svg</span>
+                        <span class="format-badge highlight">path-mark.svg</span>
+                        <span class="format-badge">path.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 3. BEACON -->
+                <div class="pillar-card" style="--pillar-color: var(--beacon-amber)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/beacon/beacon-128.png" alt="BEACON Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">BEACON</div>
+                            <div class="pillar-tagline">Operational Awareness</div>
+                            <div class="pillar-palette-chip"><span class="dot"></span> #FFC53D &bull; Solar Amber</div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Luminous transmission tower broadcasting concentric observability radar waves and real-time
+                        operator alerts.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/beacon/beacon-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/beacon/beacon-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/beacon/beacon-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/beacon/beacon-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">beacon-icon.svg</span>
+                        <span class="format-badge highlight">beacon-mark.svg</span>
+                        <span class="format-badge">beacon.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 4. COMPASS -->
+                <div class="pillar-card" style="--pillar-color: var(--compass-purple)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/compass/compass-128.png" alt="COMPASS Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">COMPASS</div>
+                            <div class="pillar-tagline">Governance & Audit</div>
+                            <div class="pillar-palette-chip">
+                                <span class="dot"></span> #B37FEB &bull; Royal Amethyst
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Precision four-point magnetic governance dial and audit gyroscope delivering cryptographic truth
+                        and reasoning traces.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/compass/compass-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/compass/compass-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/compass/compass-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/compass/compass-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">compass-icon.svg</span>
+                        <span class="format-badge highlight">compass-mark.svg</span>
+                        <span class="format-badge">compass.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 5. ATLAS -->
+                <div class="pillar-card" style="--pillar-color: var(--atlas-cobalt)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/atlas/atlas-128.png" alt="ATLAS Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">ATLAS</div>
+                            <div class="pillar-tagline">Knowledge & RAG Memory</div>
+                            <div class="pillar-palette-chip"><span class="dot"></span> #40A9FF &bull; Cobalt Blue</div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Geodesic crystalline memory sphere interconnecting high-dimensional vector embeddings and
+                        long-term knowledge graphs.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/atlas/atlas-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/atlas/atlas-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/atlas/atlas-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/atlas/atlas-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">atlas-icon.svg</span>
+                        <span class="format-badge highlight">atlas-mark.svg</span>
+                        <span class="format-badge">atlas.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 6. FORGE -->
+                <div class="pillar-card" style="--pillar-color: var(--forge-orange)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/forge/forge-128.png" alt="FORGE Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">FORGE</div>
+                            <div class="pillar-tagline">Integration & Coder</div>
+                            <div class="pillar-palette-chip">
+                                <span class="dot"></span> #FF7A45 &bull; Vulcan Orange
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Cybernetic anvil nexus synthesising autonomous code with active code syntax brackets and
+                        ascending molten sparks.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/forge/forge-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/forge/forge-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/forge/forge-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/forge/forge-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">forge-icon.svg</span>
+                        <span class="format-badge highlight">forge-mark.svg</span>
+                        <span class="format-badge">forge.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 7. CRUCIBLE -->
+                <div class="pillar-card" style="--pillar-color: var(--crucible-magenta)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/crucible/crucible-128.png" alt="CRUCIBLE Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">CRUCIBLE</div>
+                            <div class="pillar-tagline">Sandbox Verification</div>
+                            <div class="pillar-palette-chip">
+                                <span class="dot"></span> #F759AB &bull; Plasma Magenta
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Double-walled hexagonal containment chamber providing isolated execution and rigorous sandbox
+                        verification.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/crucible/crucible-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/crucible/crucible-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/crucible/crucible-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/crucible/crucible-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">crucible-icon.svg</span>
+                        <span class="format-badge highlight">crucible-mark.svg</span>
+                        <span class="format-badge">crucible.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 8. ACCELERATOR (Hardware / LAN Node) -->
+                <div class="pillar-card" style="--pillar-color: var(--accelerator-emerald)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/accelerator/accelerator-128.png" alt="ACCELERATOR Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">ACCELERATOR</div>
+                            <div class="pillar-tagline">Local &amp; LAN Hardware Compute</div>
+                            <div class="pillar-palette-chip">
+                                <span class="dot"></span> #00E599 &bull; Tensor Emerald
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        High-throughput local and LAN neural compute accelerator (DGX, Spark, VKS, container, or GPU
+                        node) providing dedicated model inference offload.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/accelerator/accelerator-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/accelerator/accelerator-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/accelerator/accelerator-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img
+                                src="./assets/pillars/accelerator/accelerator-mark-256.png"
+                                width="36"
+                                height="36"
+                            /><span class="size-label">Mark</span>
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">accelerator-icon.svg</span>
+                        <span class="format-badge highlight">accelerator-mark.svg</span>
+                        <span class="format-badge">accelerator.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 9. MODEL FLEET -->
+                <div class="pillar-card" style="--pillar-color: var(--fleet-cyan)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/fleet/fleet-128.png" alt="MODEL FLEET Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">MODEL FLEET</div>
+                            <div class="pillar-tagline">Local &amp; Distributed AI Models</div>
+                            <div class="pillar-palette-chip">
+                                <span class="dot"></span> #13C2C2 &bull; Electric Cyan
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Cluster of interconnected neural model nodes in delta formation with synaptic laser data beams
+                        and central frosted coordinator core.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/fleet/fleet-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/fleet/fleet-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/fleet/fleet-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/fleet/fleet-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">fleet-icon.svg</span>
+                        <span class="format-badge highlight">fleet-mark.svg</span>
+                        <span class="format-badge">fleet.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+
+                <!-- 10. SETTINGS -->
+                <div class="pillar-card" style="--pillar-color: var(--settings-blue)">
+                    <div class="card-top">
+                        <div class="icon-preview-box">
+                            <img src="./assets/pillars/settings/settings-128.png" alt="SETTINGS Icon" />
+                        </div>
+                        <div class="pillar-meta">
+                            <div class="pillar-name">SETTINGS</div>
+                            <div class="pillar-tagline">Configuration &amp; Preferences</div>
+                            <div class="pillar-palette-chip"><span class="dot"></span> #597EF7 &bull; Steel Blue</div>
+                        </div>
+                    </div>
+                    <p class="pillar-description">
+                        Precision calibrated dual-meshed mechanical gears with fine tuning dial ring and central frosted
+                        sapphire aperture core.
+                    </p>
+
+                    <div class="asset-row-title">Rendered Scale Samples</div>
+                    <div class="size-strip">
+                        <div class="size-item">
+                            <img src="./assets/pillars/settings/settings-64.png" width="48" height="48" /><span
+                                class="size-label"
+                                >64px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/settings/settings-32.png" width="32" height="32" /><span
+                                class="size-label"
+                                >32px</span
+                            >
+                        </div>
+                        <div class="size-item">
+                            <img src="./assets/pillars/settings/settings-16.png" width="16" height="16" /><span
+                                class="size-label"
+                                >16px</span
+                            >
+                        </div>
+                        <div class="size-item" style="margin-left: auto">
+                            <img src="./assets/pillars/settings/settings-mark-256.png" width="36" height="36" /><span
+                                class="size-label"
+                                >Mark</span
+                            >
+                        </div>
+                    </div>
+
+                    <div class="format-tags">
+                        <span class="format-badge highlight">settings-icon.svg</span>
+                        <span class="format-badge highlight">settings-mark.svg</span>
+                        <span class="format-badge">settings.ico</span>
+                        <span class="format-badge">512px / 256px / 180px / 128px / 64px / 32px / 16px</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer">
+                CAIRN Trust Fabric &bull; Enterprise Autonomous Trust Architecture &bull; Pillars, Fleet &amp; Settings
+            </div>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,308 @@
+# The suite, the guards, and the published release surface.
+#
+# ── WHY THIS EXISTS ──────────────────────────────────────────────────────────
+# `docs/ROADMAP-V3.md` §5 lists four things engineering cannot fix, and one of
+# them was "no CI, anywhere": every release built, tested, signed and published by
+# hand on one machine, and every guard this project has written running only when
+# somebody remembered to run it. That is the same failure mode as the rules those
+# guards replaced, and it compounds a bus factor of one — the process lived in one
+# person's habits and in `docs/RELEASE-CHECKLIST.md`, and only one of those
+# survives that person being unavailable.
+#
+# ── WHAT IS DELIBERATELY NOT HERE ────────────────────────────────────────────
+# Two checks are release-time questions, not per-commit ones, and running them on
+# every push would turn CI red during ordinary work. A check that goes red on
+# ordinary work is a check somebody switches off, taking the honest ones with it —
+# the lesson `check-release-assets.js` learned by crying wolf over four historical
+# filename spellings. Both are in the `release-gate` job below instead:
+#
+#   check-version check 5   The stamp records HEAD and is then COMMITTED, which
+#                           moves HEAD past it. A tree is provenance-clean right
+#                           after a stamp commit and stops being so on the next
+#                           commit, so enforcing it per-commit would demand a
+#                           paired stamp commit after every change, forever.
+#                           `npm run build` still gets all five checks — that is
+#                           where the defect it exists for actually shipped.
+#
+#   check:release           Checks the CURRENT version's release. Between releases
+#                           that version is not published yet, so it correctly
+#                           reports UNCHECKED and exits 2. `check:release:all`
+#                           runs on every push instead: it checks every PUBLISHED
+#                           release, which is always a meaningful question.
+#
+# The clean-machine install test is not here and cannot be: it needs Windows
+# Sandbox, which GitHub's Windows runners do not provide — they are already VMs
+# and nested virtualisation is unavailable. It stays a manual step in the release
+# checklist, and saying so is better than a job that silently skips it.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # The release surface can change without anyone touching this repository —
+    # an asset deleted, a release edited. Nothing above would fire on that.
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Neither is needed to run the suite, and both are large: puppeteer fetches a
+  # Chrome build, electron a runtime. The container build skips the first for the
+  # same reason. Anything that genuinely needs a browser is not run here.
+  PUPPETEER_SKIP_DOWNLOAD: '1'
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  test:
+    name: Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: npm test
+        # A measurement of this run, never a target. A green suite has repeatedly
+        # been green while the product was visibly wrong on screen, which is why
+        # the release checklist still demands a live pass on anything an operator
+        # can see.
+        run: npm test
+
+  guards:
+    name: Guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      - name: Dependencies
+        run: npm run verify:deps
+
+      - name: Styles
+        run: npm run verify:styles
+
+      - name: Version, changelog, no duplicate literals
+        # Checks 1-4. See the note at the top for why check 5 is not here.
+        run: node scripts/check-version.js --skip-provenance
+
+      - name: En-GB and typography
+        run: npm run check:en-gb
+
+      - name: No undefined names
+        # ── THE SECOND ITEM ON THE START HERE LIST, DONE 2026-09-19 ────────
+        #
+        # Recorded as needed on 09-18 and twice on 09-19 before it was done.
+        # `no-undef` would have named `openClawProcess` -- the free identifier
+        # that meant Ctrl-C never stopped the headless server -- at the moment
+        # it was written, and the statusReport.js egress under-report with it.
+        #
+        # ONE RULE, over src/ only. `js.configs.recommended` would light up
+        # thousands of stylistic findings across 182 files on its first run,
+        # and this file's own header says what happens next: a check that goes
+        # red on ordinary work is a check somebody switches off, taking the
+        # honest ones with it. See eslint.config.mjs for the scope, and
+        # docs/HANDOVER.md §139 for what the other directories measure.
+        #
+        # It found three defects on its first run, two of them live
+        # ReferenceErrors on error paths.
+        run: npm run lint
+
+      - name: Formatting
+        # Added once the tree was actually formatted, and not before — 112 files
+        # failed on the day this workflow was written, none of them for a reason
+        # anyone chose, and a pipeline red on arrival teaches people to ignore it.
+        # The reformat is its own commit so it reads as the no-op it is.
+        #
+        # `format` and `format:check` cover the same globs, which they did not
+        # until now: the check verified three of the six areas the formatter
+        # writes, so tests/, scripts/, config/ and the public HTML and CSS were
+        # formatted by anyone who ran it and guarded by nothing.
+        # `tests/format_scripts_agree.test.js` holds the two together.
+        run: npm run format:check
+
+      - name: No new dead exports
+        # E1b. `resolveBacking` had no caller for weeks while the settings panel,
+        # the privacy card and the pillar validator all behaved as though it
+        # dispatched cloud-backed pillars. An exported function nothing calls is a
+        # capability that exists on paper, and this repository's characteristic
+        # defect is exactly that gap between stated and enforced.
+        #
+        # A RATCHET, not a gate: 28 known dead exports are recorded in
+        # scripts/enforcement/orphan-exports.baseline.json and may only shrink.
+        # Failing on all 28 at once would have got the check switched off, which
+        # is how enforcement tooling usually dies. A NEW one fails immediately,
+        # and so does a baseline entry that has been fixed and not removed —
+        # a suppression outliving its defect is the same pattern again.
+        run: npm run check:orphans
+
+      - name: The two turn routes have not drifted
+        # E1c. `#processIntentInner` and `#processIntentLocalFirstInner`
+        # disagreed FOUR times in three days (§75.2, §76.3, §78.4, §82).
+        # server.js sends message #1 of a conversation to processIntent and
+        # every message after it to processIntentLocalFirst, so a guard on one
+        # route only applies to the first thing a user says and nothing else.
+        #
+        # The handover states the rule and could not enforce it: "anything added
+        # to one must be assumed missing from the other until checked." Assumed,
+        # by a person, every time. This is that check.
+        run: npm run check:route-parity
+
+      - name: Every declared ADR invariant has a test
+        # E1a. The rules that went unenforced were not in the code — they were
+        # in the ADRs, written down carefully and then not implemented:
+        # ADR-0010 §1 "ALL VERIFICATION ... is not configurable to cloud" while
+        # CRUCIBLE was cloud-backable; pillarContracts "BLOCKING — execution
+        # stops" while the function implementing it has no caller.
+        #
+        # CLAIMS.md already demands a code column and a test column for every
+        # CAPABILITY. Nothing demanded one for the DECISIONS the code implements.
+        # (It demanded it of capabilities and nothing enforced THAT either — see
+        # the step below, added 2026-09-17.)
+        # Invariants are declared deliberately with an HTML comment in the ADR and
+        # claimed by a test citing the same id, so the registry grows by decision
+        # rather than by scrape. Dangling citations fail too: a test citing a
+        # deleted invariant enforces a rule the project abandoned, green and wrong.
+        run: npm run check:adr-invariants
+
+      - name: Every Works row in the register names a test that exists
+        # Added 2026-09-17. Five surfaces are gated AGAINST docs/CLAIMS.md and
+        # nothing was gated against the register's own rule — which is the one
+        # sentence the whole discipline rests on: "Works — implemented, and an
+        # automated test demonstrates it."
+        #
+        # First run: 18 of 93 Works rows named no test. One of them, *Audit
+        # records are never silently discarded*, cited "tests/ H-2 regression"
+        # for a file that git log -S says has never existed on any branch — an
+        # audit-integrity claim at the register's strongest status, resting on a
+        # manual measurement nobody could repeat. Another cited a script that
+        # lives in the website repository as though it were a file here.
+        #
+        # docs/MOAT-2026-09-17.md §5.3 is why this is a CI step and not a habit:
+        # the moat is a reputation for the register being true, so an unchecked
+        # register is the moat's own single point of failure. Ratcheted like the
+        # two steps above — the recorded set may only shrink, and a row that has
+        # since been cited fails until the baseline is re-recorded.
+        run: npm run check:claims-evidence
+
+      - name: The product actually boots, twice
+        # E1d. Two defects on 2026-08-31 survived a full green suite and died
+        # within thirty seconds of starting the product: a fresh install wrote
+        # a coverage gap across its own boot, and the evidence bundle could not
+        # be verified by its own instructions.
+        #
+        # Both had one shape — every test fed a function a fixture and asserted
+        # the function; nothing asserted the code that BUILDS the fixture. A unit
+        # test cannot see a defect in the wiring between startup steps, because a
+        # unit test never starts up. Handover §72.5: "the defects worth finding
+        # are the ones the suite is not shaped to find."
+        #
+        # Its own job, not part of `npm test`: booting twice costs a minute, and a
+        # suite six times slower is one people stop running locally.
+        run: npm run check:boot
+
+      - name: The documented path a customer follows still works
+        # Usability T2. The installation walkthrough told enterprise admins to
+        # clone a PRIVATE repository and launch a withdrawn release, and the
+        # manual documented a product two releases old. Both are corrected; this
+        # is what keeps them corrected.
+        env:
+            GH_TOKEN: ${{ github.token }}
+        run: npm run check:userdocs
+
+      - name: Every tool that leaves the machine is governed
+        # Usability T4 found `email_send` outside `NETWORK_TOOLS`: it sends
+        # arbitrary body text over SMTP, so the inbound gateway returned
+        # `checked: false` and neither its destination nor its content was
+        # assessed. The list is hand-written on purpose; what was missing was
+        # anything comparing it against the code. This is that comparison.
+        run: npm run check:egress-tools
+
+      - name: The knowledge base is structurally sound
+        # ATLAS assessment item 2. CAIRN has deterministic structural checks for
+        # code and had none for vault/Knowledge/, where the USER's knowledge
+        # lives. On a runner there is no vault, so this reports zero notes and
+        # passes -- which is honest, and the count is printed so nobody reads a
+        # green over nothing as a green over something. Its value is on a real
+        # machine, where it found an indexed note with no file on its first run.
+        run: npm run check:knowledge
+
+      - name: What is published matches this repository
+        # The examples are read by evaluators BEFORE they download anything, and
+        # both registers ship empty, so these files are the whole account of what
+        # the protected-target and autonomy controls actually do. Exit 2 means it
+        # could not be fetched, which is not a pass.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:parity
+
+  release-surface:
+    name: Published releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      - name: Every published release matches the procedure
+        # Reads the live asset list for every release and compares it against the
+        # `gh release create` block the checklist calls exhaustive. This is the
+        # check that did not exist when a withdrawn MSI sat on /releases/latest
+        # for a day while five documents said it was gone.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:release:all
+
+      - name: Every public surface names the release you can download
+        # Added 2026-09-18, after cutting 2.10.2. The register gate holds five
+        # surfaces to docs/CLAIMS.md and asks "is anything here unsupported".
+        # A stale version number is not an unsupported claim — it is a supported
+        # claim about the wrong release — so that gate passes a site describing a
+        # version nobody can download. Nothing asked whether the site, the
+        # download repository and the published release agree with each other.
+        #
+        # It reads PUBLISHED surfaces, not checkouts, because a working copy can
+        # be correct while the deployment is stale. On the schedule as well as on
+        # push, for the same reason check:release:all is: a release can be edited,
+        # or a deploy can fail, without anyone touching this repository.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:versions
+
+  release-gate:
+    name: Release gate
+    # Not on push. These two answer "is this tree releasable right now", which is
+    # false for most of a development cycle and correctly so.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # check 5 diffs the recorded commit against HEAD, so it needs history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+
+      - name: Build provenance (check 5)
+        run: npm run check:version
+
+      - name: This version is published, and correctly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:release

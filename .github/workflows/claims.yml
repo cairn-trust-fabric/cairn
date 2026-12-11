@@ -1,0 +1,221 @@
+# Hold the public claims surfaces to docs/CLAIMS.md.
+#
+# ── THERE ARE FIVE OF THEM, AND ONLY ONE WAS CHECKED UNTIL 2026-09-01 ────────
+#
+# Website source, deployed website, distribution repository, published release
+# notes, and the user documentation. The count has been wrong in this header twice — "two" until the
+# distribution repo was added on 2026-09-01, and "three" was never written down
+# at all. `tests/site_claims_rules.test.js` now asserts the inventory rather than
+# this comment carrying it, because a number in a comment beside a list that
+# grows is a fact with no guard on it.
+#
+# This ran against cairnetp.com and read only .html. The DISTRIBUTION repository
+# — cairn-trust-fabric/cairn — is the page a stranger actually reaches from a
+# search result or a release link, and its README and CHANGELOG make the same
+# kind of claim. Nothing checked them.
+#
+# Turning the rules on found six live statements the register does not support,
+# in text that had been published for weeks. That is the same discovery as
+# 2026-08-24, in the surface next door.
+#
+# ── WHY THIS EXISTS ──────────────────────────────────────────────────────────
+# cairnetp.com is a claims surface: it states what CAIRN runs on, what it
+# complies with, and what each tier grants. The claims register governs all
+# three, and until 2026-08-24 nothing had ever reconciled them — an audit that
+# day found 25 discrepancies across six pages, including two that were outright
+# false against the source.
+#
+# Every one of those was found by a person reading, once. This is the first CI in
+# the project, and it exists because "somebody will notice" has now been tested
+# and did not hold.
+#
+# ── WHY THE CHECK LIVES HERE AND NOT IN THE WEBSITE REPO ─────────────────────
+# docs/CLAIMS.md is in THIS repository and is private. The website repository
+# cannot read it, and vendoring a copy of the rules there would create a second
+# source of truth — the defect this project has hit in the fleet table, in
+# detectLanguage, in the model advisor and in the version string. So the check
+# runs here, and clones the website (which is public, so no token is needed).
+#
+# ── WHAT THIS DOES NOT DO, STATED RATHER THAN DISCOVERED ─────────────────────
+# It does not gate pull requests on cairnetp.com — a PR there cannot reach this
+# private register. The schedule below is what closes that gap, and it closes it
+# within a day rather than instantly. If the website ever moves under this
+# account's CI, invert it: run the check from the site repo against a published
+# rules artefact generated here.
+
+name: Site claims
+
+on:
+  push:
+    branches: [main]
+    # ── NO PATH FILTER ON MAIN, AND THAT IS THE POINT ───────────────────
+    #
+    # There was one until 2026-09-19: the six paths in THIS repository that
+    # can carry a claim. It was right about this repository and wrong about
+    # this workflow. FOUR of the six surfaces read below live somewhere
+    # else — the deployed site, the distribution repo, the published
+    # release bodies, the website source — and no path here can name them.
+    # `CLAIM_SURFACES` says so in as many words, by giving exactly those
+    # four no `triggerPath`.
+    #
+    # That was read as "nothing here can trigger them, so the schedule has
+    # them". The consequence went unwritten until it was measured: a
+    # RELEASE changes all four of those surfaces and touches none of the
+    # listed paths, so the trigger that could have caught a bad release
+    # note was the one trigger GUARANTEED not to fire on a release.
+    #
+    # On 2026-09-19 that window ran 17 hours. It spanned the 2.10.6 release
+    # and a correction to a published 2.10.5 overclaim, and throughout it
+    # six surfaces reported green — against the previous day's published
+    # state. Nothing was wrong inside it. Nothing would have said so.
+    #
+    # The schedule was the whole safety net for those four, and it lands
+    # four to seven hours after its cron (07:17 declared; 11:38–14:09
+    # observed, 09-09 to 09-19). Running unconditionally on main costs
+    # about 60s a push and replaces "probably within a day" with a
+    # guarantee tied to the commit.
+    #
+    # `tests/site_claims_rules.test.js` asserts this rather than this
+    # comment carrying it: THE THIRD PROPERTY fails if a filter comes back.
+  pull_request:
+    # Still filtered, and correctly: a pull request can only change what is
+    # in this repository, and the four surfaces above are not. The two that
+    # ARE here must be listed, which is the second property.
+    #
+    # ── A SURFACE IN THIS REPOSITORY MUST TRIGGER ITS OWN CHECK ─────────
+    # Added 2026-09-05, immediately after being needed. `docs/user/` was
+    # declared a claims surface and given a step here, and changing it did
+    # not run that step — the deployment guide was corrected and moved in
+    # without this workflow firing once. The step existed and never fired
+    # on the change that matters, which is the same shape as a check that
+    # reads the wrong directory.
+    paths:
+      - 'docs/CLAIMS.md'
+      - 'public/**'
+      - 'scripts/check-site-claims.js'
+      - 'tests/site_claims_rules.test.js'
+      - 'docs/user/**'
+  # Drift on the website does not touch this repository, so nothing above fires
+  # when someone edits marketing copy. The schedule is the only thing that
+  # catches that, and it is the reason this workflow is worth having.
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  claims:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out CAIRN (the register)
+        uses: actions/checkout@v4
+
+      - name: Check out the website source
+        uses: actions/checkout@v4
+        with:
+          repository: cyarwood80/CAIRNETP
+          path: .site
+          # Public repository, so the default token is enough. If it is ever made
+          # private this step fails loudly rather than silently checking nothing.
+
+      - name: Check out the distribution repository
+        uses: actions/checkout@v4
+        with:
+          repository: cairn-trust-fabric/cairn
+          path: .dist
+          # The README a stranger lands on, the public CHANGELOG, and
+          # examples/README.md — which is the whole account of what the
+          # protected-target and autonomy registers do, and is read BEFORE
+          # anything is downloaded.
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install
+        # Neither download is needed to parse a register and scan HTML, and both
+        # are large: puppeteer fetches a Chrome build, electron fetches a runtime.
+        # The container build skips the first for the same reason.
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm ci
+
+      - name: The rules still describe the register
+        # Runs first and on its own: if a row has been reclassified, the rules
+        # are stale and their verdict on the site is not worth reading.
+        run: node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.config.mjs tests/site_claims_rules.test.js
+
+      - name: Website source against the register
+        run: node scripts/check-site-claims.js --dir .site
+
+      - name: Distribution repository against the register
+        # Markdown, scanned by the same rules — not a second copy of them. Exit 2
+        # is UNCHECKED, so a checkout that produced nothing readable fails here
+        # rather than passing for having found no files.
+        run: node scripts/check-site-claims.js --dir .dist
+
+      - name: Deployed site against the register
+        # The source can be correct while the deployment is stale or a page is
+        # served from somewhere else. Exit 2 is UNCHECKED, not a pass, so a
+        # network failure fails the job rather than quietly reporting success.
+        run: node scripts/check-site-claims.js --live
+
+      - name: The product's own interface, against the register
+        # ── THE SIXTH SURFACE, ADDED 2026-09-18 ────────────────────────────
+        #
+        # Five surfaces were held to the register and every one was marketing.
+        # The PRODUCT's interface was held to nothing, and `readable()`
+        # guaranteed it: it strips every <script>, and the setup wizard is a
+        # single-file app whose every sentence lives in a template literal
+        # inside one. This is readableJsonLd's lesson one layer in -- a <script>
+        # that is not code is copy.
+        #
+        # Found by WALKING the wizard, which nobody had. Four claims in three
+        # screens no rule had ever been applied to, including a Gemini API key
+        # described as "never transmitted externally" and a heading crediting
+        # Gemini for work a static offline table did.
+        #
+        # A buyer reads these sentences at a moment no marketing page reaches:
+        # after they have installed it.
+        # Widened 2026-09-19 from public/*.html to public/**/*.{html,js}.
+        # The 2026-09-18 fix taught the reader to see INLINE scripts and then
+        # loaded only .html, so public/components/index.js -- 6,274 lines of
+        # the chat interface's copy -- was read by nothing. Same defect, one
+        # level out. It found a live 'Enterprise SSO' overclaim on arrival.
+        run: node scripts/check-site-claims.js --app-ui
+
+      - name: The manual a customer is handed, against the register
+        # ── THE FIFTH SURFACE, ADDED 2026-09-05 ────────────────────────────
+        #
+        # The user manual and the installation walkthrough are claims surfaces by
+        # any reasonable reading, and they were outside every check. Scanning
+        # them found SEVEN statements the register does not support -- four
+        # "immutable", two "RBAC", one "multi-tenant" -- in the document handed
+        # to a customer.
+        #
+        # The register is reconciled every release. These were reconciled by
+        # nobody, which is the same defect as the release notes, one surface over.
+        run: node scripts/check-site-claims.js --dir docs/user
+
+      - name: Published release notes against the register
+        # ── THE FOURTH SURFACE, ADDED 2026-09-05 ────────────────────────────
+        #
+        # §100.4 recorded release notes as unchecked for weeks, with the reason:
+        # they live on neither repository's filesystem. That was a reason not to
+        # have a flag. It was never a reason not to look.
+        #
+        # First run: 18 releases, 4 failing, 10 statements — including 2.1.0
+        # still publishing "Immutable" and three named SIEM vendors, the exact
+        # copy corrected on the website on 2026-08-24 and never here, because
+        # nothing was reading it.
+        #
+        # It is the oldest published surface and the one a search result lands
+        # on. Exit 2 if `gh` cannot read them, so an auth failure is UNCHECKED
+        # rather than a pass.
+        env:
+            GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-site-claims.js --releases

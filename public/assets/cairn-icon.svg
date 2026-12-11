@@ -1,0 +1,91 @@
+<!--
+  CAIRN — the application icon.
+
+  The same stones as `cairn-mark.svg`, on the brand's navy plate.
+
+  ── WHY THIS EXISTS SEPARATELY FROM THE MARK ───────────────────────────────
+  The mark is transparent and its stones are pale on their left faces, so on a
+  white surface the top of the stack all but disappears. An app icon has no say
+  in what sits behind it — Windows taskbar, a light File Explorer, a browser tab
+  bar, a macOS dock — so it carries its own ground.
+
+  This is the file `scripts/build-icons.js` rasterises into icon.ico and
+  icon.png. The mark is NOT used for that, deliberately.
+
+  The geometry is inlined rather than pulled in with <use href="cairn-mark.svg">:
+  an external reference does not resolve when the file is rasterised offline, and
+  it would fail by rendering an empty plate — a blank icon that looks like a
+  build problem rather than a missing file.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CAIRN">
+  <title>CAIRN</title>
+  <defs>
+    <linearGradient id="ci-plate" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#111a2f"/>
+      <stop offset="0.55" stop-color="#0b1222"/>
+      <stop offset="1" stop-color="#070c18"/>
+    </linearGradient>
+
+    <linearGradient id="ci-s1" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e4ecff"/>
+      <stop offset="0.55" stop-color="#a9c8fb"/>
+      <stop offset="1" stop-color="#3f8bf7"/>
+    </linearGradient>
+    <linearGradient id="ci-s2" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#bcd7fc"/>
+      <stop offset="0.45" stop-color="#5a9af5"/>
+      <stop offset="1" stop-color="#1d5fe0"/>
+    </linearGradient>
+    <linearGradient id="ci-s3" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e8eefc"/>
+      <stop offset="0.38" stop-color="#9dbdf8"/>
+      <stop offset="1" stop-color="#1b4fd6"/>
+    </linearGradient>
+    <linearGradient id="ci-s4" x1="0.05" y1="0.1" x2="0.95" y2="0.85">
+      <stop offset="0" stop-color="#eef2fd"/>
+      <stop offset="0.36" stop-color="#c3d4fa"/>
+      <stop offset="0.72" stop-color="#3f6ce6"/>
+      <stop offset="1" stop-color="#1b3ea8"/>
+    </linearGradient>
+    <linearGradient id="ci-shade" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#04070f" stop-opacity="0.66"/>
+      <stop offset="1" stop-color="#04070f" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="ci-sheen" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 22% corner radius, which is the proportion Windows and macOS both render
+       comfortably without the plate reading as a circle at small sizes. -->
+  <rect x="0" y="0" width="512" height="512" rx="114" ry="114" fill="url(#ci-plate)"/>
+
+  <!--
+    The stack is inset to 74% and nudged up by a few units. Optical centring, not
+    geometric: the bottom stone is visually heavier than the top one, so a
+    mathematically centred stack reads as sitting low in the plate.
+  -->
+  <g transform="translate(256 262) scale(0.74) translate(-256 -256)">
+    <g transform="rotate(-3 256 400)">
+      <ellipse cx="256" cy="416" rx="186" ry="70" fill="url(#ci-shade)"/>
+      <ellipse cx="256" cy="404" rx="186" ry="70" fill="url(#ci-s4)"/>
+      <ellipse cx="188" cy="376" rx="92" ry="26" fill="url(#ci-sheen)"/>
+    </g>
+    <g transform="rotate(-6 248 292)">
+      <ellipse cx="248" cy="304" rx="146" ry="58" fill="url(#ci-shade)"/>
+      <ellipse cx="248" cy="294" rx="146" ry="58" fill="url(#ci-s3)"/>
+      <ellipse cx="196" cy="272" rx="74" ry="21" fill="url(#ci-sheen)"/>
+    </g>
+    <g transform="rotate(-10 270 200)">
+      <ellipse cx="270" cy="211" rx="102" ry="45" fill="url(#ci-shade)"/>
+      <ellipse cx="270" cy="202" rx="102" ry="45" fill="url(#ci-s2)"/>
+      <ellipse cx="242" cy="184" rx="60" ry="18" fill="url(#ci-sheen)"/>
+    </g>
+    <g transform="rotate(-17 244 128)">
+      <ellipse cx="244" cy="138" rx="78" ry="36" fill="url(#ci-shade)"/>
+      <ellipse cx="244" cy="130" rx="78" ry="36" fill="url(#ci-s1)"/>
+      <ellipse cx="224" cy="115" rx="46" ry="15" fill="url(#ci-sheen)"/>
+    </g>
+  </g>
+</svg>

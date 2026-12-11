@@ -1,0 +1,11 @@
+{
+  "MonitorDownloads.ps1": "Monitors the Downloads folder for new files and outputs their paths. It maintains a state file in the temporary directory to track previously seen files.",
+  "MonitorUSBDevices.ps1": "Created by Agent",
+  "MonitorVMware.ps1": "Created by Agent",
+  "monitor_downloads.ps1": "Created by ARGUS",
+  "network_monitor.ps1": "Created by ARGUS",
+  "network_monitor.js": "Node.js daemon for continuous ARP-based network security monitoring and alerting.",
+  "large_files_check.ps1": "Analyzes Downloads folder for files larger than 100MB",
+  "check_disk_space.ps1": "Created by ARGUS",
+  "list_network_adapters.ps1": "Created by ARGUS"
+}

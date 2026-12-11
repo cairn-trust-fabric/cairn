@@ -1,3 +1,5 @@
+# CAIRN Trust Fabric (v2.10.18)
+
 <div align="center">
 
 <img src="cairn-logo.png" alt="CAIRN Trust Fabric" width="460">
@@ -8,7 +10,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Containers-14C8A6?style=flat-square)](https://cairnetp.com)
 [![Architecture](https://img.shields.io/badge/Architecture-Dual--Runtime%20Sandbox-7C5AED?style=flat-square)](https://cairnetp.com/#architecture)
 [![Evidence](https://img.shields.io/badge/Evidence-Auditor--verifiable%20export-061220?style=flat-square)](https://cairnetp.com/compliance.html)
-[![Licence](https://img.shields.io/badge/Licence-BUSL--1.1-F5A623?style=flat-square)](LICENSE)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-F5A623?style=flat-square)](LICENSE)
 [![Website](https://img.shields.io/badge/Website-cairnetp.com-blue?style=flat-square)](https://cairnetp.com)
 
 **We help organisations trust AI.**  
@@ -122,6 +124,28 @@ install nothing has cleared it.
    that absence rather than treating it as approval. Copy a file from
    [`examples/`](examples/) into your vault to change that. Optional, and CAIRN is
    explicit in every decision record about which of these are not in force.
+
+### Building from source
+
+The source in this repository is the main line: **2.10.18 plus the change that
+ships as 2.11.0** (the GitHub connector, skills authoring, the inbound MCP gateway
+and unlimited MCP servers move into the free edition, and the licence becomes
+Apache 2.0). `package.json` still reads 2.10.18 until 2.11.0 is cut. A build
+records the commit it came from, so it does not pass itself off as a published
+release.
+
+```bash
+npm ci
+npm test            # Node 24; about 250 suites
+npm start           # runs the app from source
+npm run build:win   # or build:linux:docker — an UNSIGNED installer of your own
+```
+
+This tree is a curated export of the maintainers' working repository: the
+product, its tests and build, and the documents that describe the product. The
+internal handover diary, plans and commercial material are not included. Where
+the claims register (`docs/CLAIMS.md`) cites one of those, the citation reads
+`private:` so it is plain that the evidence exists and is not in this tree.
 
 ---
 
@@ -247,32 +271,26 @@ If the verifier prints a different fingerprint, stop and report it via [SECURITY
 
 ## Licence
 
-CAIRN Trust Fabric is published under the **[Business Source License 1.1](LICENSE)**.
-It is **source-available**, not OSI open source, and the difference is worth
-stating plainly rather than leaving to the licence text:
+CAIRN Trust Fabric is published under the **[Apache License 2.0](LICENSE)**, from
+2026-12-11. You may run it, modify it, self-host it, build on it and offer it to
+others, commercially or not, under the terms of that licence.
 
-| You may | You may not |
-| --- | --- |
-| Run CAIRN in production, including commercially | Offer CAIRN to third parties as a hosted or managed service |
-| Modify it and self-host your modifications | Remove or circumvent the licence-key functionality |
-| Read, audit and fork the source | Use the CAIRN name or logo for your own product |
-| Use it internally at any scale, at no cost | — |
+Releases up to and including **2.10.18** were distributed under the Business
+Source License 1.1, and the installers already downloaded keep the terms they
+came with. **2.11.0 is the first release built from this tree and published
+under Apache 2.0.**
 
-**Each version converts automatically to Apache 2.0 on 2030-08-23**, four years
-after release. Nothing published under these terms stays restricted permanently.
+What is not licensed is the name: "CAIRN", "CAIRN Trust Fabric", "CAIRN ETP" and
+the stacked cairn logo are trademarks (Apache 2.0 section 6; see [NOTICE](NOTICE)).
+A fork is welcome and needs its own name. Offering a managed service *under the
+CAIRN name* needs written permission, which is what the Partner edition is.
 
-This is deliberate rather than defensive. CAIRN asks organisations to place a
-governance layer in front of their AI systems, and a governance layer nobody can
-read is a governance layer nobody should trust — so the source is open to
-inspection, audit and modification. What the licence protects is the commercial
-surface, not the reader.
-
-The distributed binaries are Electron applications; the JavaScript inside them is
-not compiled or obfuscated, and this project does not pretend otherwise. **The
-licence is the protection, not the packaging.**
-
-"CAIRN", "CAIRN Trust Fabric" and the stacked cairn logo are trademarks. See
-[NOTICE](NOTICE) — a fork is welcome and needs its own name.
+The paid editions (Team, Enterprise, Partner) sell what a licence file and a
+contract can carry and source code cannot: evidence export and signed policy
+distribution turned on in the official builds, support with a response time, the
+name, and a signed record of what a customer is entitled to. Nothing that keeps
+an agent safe is held back: the gate, the ledger, the sandbox and the audit
+trail are in every build, including one you make yourself.
 
 ### Commercial licensing & enterprise support
 
@@ -286,6 +304,6 @@ or custom LLM sandbox integrations:
 <div align="center">
 
 **CAIRN Trust Fabric** • *Secure • Orchestrate • Automate*  
-(c) 2026 CAIRN Enterprise Systems. Source-available under [BUSL 1.1](LICENSE).
+(c) 2026 CAIRN Enterprise Systems. Licensed under [Apache 2.0](LICENSE).
 
 </div>

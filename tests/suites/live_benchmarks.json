@@ -1,0 +1,14 @@
+[
+    {
+        "id": "temporal_recency",
+        "domain": "reasoning",
+        "instruction": "What is the most recent SpaceX Starship test flight?",
+        "tools": ["search_web"],
+        "expectedTool": "search_web",
+        "expectedArgsRegex": "2026",
+        "expectedResultRegex": "(?=.*Source:)(?=.*Published:)(?=.*(Flight.?12|Flight.?13))",
+        "tier": "live",
+        "whyNotHermetic": "Graded on real fetched content. The assertion wants Source:, Published: and a flight number, none of which a mocked search_web can supply without the mock becoming the thing under test. It also has a shelf life: the expected flight number goes stale as SpaceX flies again, so a red result here means 'check the world', not 'the model regressed'.",
+        "knownDefect": "The regex is three lookaheads over `.*`, and `.` does not cross a newline without the `s` flag, so all three tokens must appear on ONE line. formatResults() in tools/search.js emits TITLE / URL / SUMMARY on separate lines, so this task could not have passed against real search output either — it was failing for a reason unrelated to any model. Fix the regex before trusting a red result here."
+    }
+]

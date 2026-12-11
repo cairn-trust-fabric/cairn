@@ -1,0 +1,26 @@
+{
+    "_comment": "Prices are DATA, not constants. Edit this file when a provider changes its rates and update asOf. Every cost figure CAIRN displays carries this date, so a stale sheet is disclosed rather than hidden. Rates are per million tokens in the stated currency. A model absent from this sheet is reported as 'not priced' — never as zero.",
+    "asOf": "2026-08-04",
+    "currency": "USD",
+    "providers": {
+        "gemini": {
+            "gemini-2.5-pro": { "inPerMTok": 1.25, "outPerMTok": 10.0 },
+            "gemini-2.5-flash": { "inPerMTok": 0.3, "outPerMTok": 2.5 },
+            "gemini-2.0-flash": { "inPerMTok": 0.1, "outPerMTok": 0.4 }
+        },
+        "anthropic": {
+            "claude-opus-4-1": { "inPerMTok": 15.0, "outPerMTok": 75.0 },
+            "claude-sonnet-4-5": { "inPerMTok": 3.0, "outPerMTok": 15.0 },
+            "claude-haiku-4-5": { "inPerMTok": 1.0, "outPerMTok": 5.0 }
+        },
+        "openai": {
+            "gpt-4o": { "inPerMTok": 2.5, "outPerMTok": 10.0 },
+            "gpt-4o-mini": { "inPerMTok": 0.15, "outPerMTok": 0.6 }
+        }
+    },
+    "local": {
+        "_comment": "Locally executed models cost no tokens. They are metered at zero DELIBERATELY and explicitly, which is different from a cloud model whose price is unknown: one is a measured zero, the other is an absent measurement.",
+        "inPerMTok": 0,
+        "outPerMTok": 0
+    }
+}

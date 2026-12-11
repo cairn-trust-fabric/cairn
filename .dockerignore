@@ -1,0 +1,45 @@
+# What must never enter the build context.
+#
+# `Dockerfile` does `COPY . .`, so anything not excluded here is baked into the
+# image and travels wherever the image travels. This file is therefore the same
+# kind of list as `electron-builder.json`'s `files` array and `.gitignore` — and
+# until 2026-08-22 it was the only one of the three that did not carry the
+# secrets. `ISSUER-PRIVATE-KEY.pem` and `vault/` are excluded by both of the
+# others and were excluded by none of this one.
+#
+# Keep the three in agreement. `tests/docker_build_context.test.js` fails the
+# build if a path the desktop packager refuses appears in an image.
+
+# ── Build inputs that must not be secrets ────────────────────────────────────
+# The licence issuer's private key. It signs every customer licence; an image
+# carrying it hands whoever pulls the image the ability to mint licences.
+ISSUER-PRIVATE-KEY.pem
+**/ISSUER-PRIVATE-KEY.pem
+*.private.pem
+config/key_backups
+timetrial-licence.json
+
+# The operator's live data: hash-chained ledger, memory database, audit log,
+# secrets store. A container image is not a place to ship somebody's evidence.
+vault
+data
+
+# ── Not application code ─────────────────────────────────────────────────────
+node_modules
+dist
+build
+.git
+.gitignore
+tests
+coverage
+scratch
+danger_test
+*.log
+.env
+.env.local
+.env.*
+
+# Desktop-only assets. The container runs `bootstrap-service.js` headless, so the
+# Electron shell and the packaged model weights are dead weight in the image.
+src/desktop
+assets/models

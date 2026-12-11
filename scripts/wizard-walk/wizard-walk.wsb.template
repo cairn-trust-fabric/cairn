@@ -1,0 +1,42 @@
+<Configuration>
+  <VGpu>Disable</VGpu>
+  <!-- Networking is ENABLED, deliberately. A wizard walk exists to see the
+       screens a person actually meets, and two of them depend on a live network:
+       the Ollama prerequisite step, and Mark-of-the-Web on anything fetched.
+       With networking off, the wizard takes a branch no downloader ever takes.
+       (scripts/clean-install-test.ps1 disables it on purpose, to exercise the
+       "Ollama could not be downloaded" path. Different test, different job.)
+
+       IN PRACTICE THE GUEST HAS NO INTERNET ACCESS on the operator's host, whatever
+       this element says, and VGpu is disabled, so there is no GPU. Stated by the
+       operator, 2026-09-28: the sandbox's limits are NOT a baseline. Model
+       downloads that "fetch failed", Ollama MISSING, accelerator "None", Tier C and
+       ~7 GB RAM describe this sandbox, not CAIRN and not a typical machine. A walk
+       establishes what screens say and whether flows complete; never performance
+       or capability. See scripts/wizard-walk/README.md.
+
+       Rendered by start.ps1. Windows Sandbox needs absolute host paths, which is
+       why this is a template rather than a committed .wsb. -->
+  <Networking>Enable</Networking>
+  <MemoryInMB>8192</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{{DIST}}</HostFolder>
+      <SandboxFolder>C:\dist</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{SCRIPTS}}</HostFolder>
+      <SandboxFolder>C:\scripts</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{OUT}}</HostFolder>
+      <SandboxFolder>C:\out</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\scripts\wizard-walk\run-in-sandbox.ps1</Command>
+  </LogonCommand>
+</Configuration>

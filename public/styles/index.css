@@ -1,0 +1,3175 @@
+:root {
+    --bg-color: #1a1a1c;
+    --panel-bg: #222226;
+    --border-color: #333338;
+    --accent-blue: #63b3ff;
+    --accent-gold: #d6b864;
+    --accent-purple: #8b5cf6;
+    --accent-green: #689d6a;
+    --accent-red: #ef4444;
+    --text-main: #f5f5f5;
+    --text-muted: #9ca3af;
+    /* ── TYPEFACES ──────────────────────────────────────────────────────────
+     *
+     * Three faces, and each has one job:
+     *
+     *   --font-sans     everything a person reads: body, labels, buttons, nav
+     *   --font-heading  headings and the few display strings that carry weight
+     *   --font-mono     machine output ONLY — captured stdout, code, hashes,
+     *                   file paths, audit entries, telemetry values
+     *
+     * `--font-display` was referenced ten times across index.html and was never
+     * defined anywhere. An undefined custom property makes the whole declaration
+     * invalid, so those elements silently inherited whatever their parent had —
+     * which is the `.btn` defect docs/UI-STYLE.md was written about, arriving in
+     * typography instead of in buttons. It is aliased here rather than deleted
+     * from ten call sites, because "display" is a meaningful role name and the
+     * alias documents that it is the same face as headings.
+     */
+    --font-sans: 'Inter', 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-heading: 'Outfit', 'Inter', sans-serif;
+    --font-display: 'Outfit', 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    /* A QR code drawn from block characters needs glyphs that tile with no seam
+       between cells. JetBrains Mono adds letter-spacing to its block glyphs and
+       the code becomes unscannable, so this one place keeps Courier. It is a
+       token rather than a loose declaration so the exception is visible here
+       rather than buried in a rule 400 lines down. */
+    --font-qr: 'Courier New', Courier, monospace;
+
+    /* ── TYPE SCALE ─────────────────────────────────────────────────────────
+     *
+     * Nine steps. Before this there were TWENTY-FOUR distinct font sizes in
+     * index.html's inline styles alone, plus twenty-one more in this file —
+     * 0.68, 0.7, 0.72, 0.74, 0.75, 0.76, 0.78, 0.8, 0.82, 0.85, 0.88 and so on.
+     * Differences of half a pixel that no one chose and no one can maintain, and
+     * collectively the reason the interface looked assembled rather than
+     * designed.
+     *
+     * Every size is a multiple of the 16px root that lands on a whole pixel, so
+     * text sits on the pixel grid instead of being resampled.
+     *
+     * `scripts/check-typography.js` fails the build on a raw font-size that is
+     * not one of these, because a scale enforced by good intentions is how the
+     * previous twenty-four appeared.
+     */
+    --text-2xs: 0.6875rem; /* 11px — badges, micro-labels, superscript meta */
+    --text-xs: 0.75rem; /* 12px — secondary meta, timestamps, captions */
+    --text-sm: 0.8125rem; /* 13px — dense UI: table cells, list rows, pills */
+    --text-md: 0.875rem; /* 14px — the workhorse: labels, buttons, controls */
+    --text-base: 0.9375rem; /* 15px — body prose and chat */
+    --text-lg: 1.0625rem; /* 17px — card headings (h3) */
+    --text-xl: 1.25rem; /* 20px — section titles (h2) */
+    --text-2xl: 1.5rem; /* 24px — view titles */
+    --text-3xl: 2rem; /* 32px — the one hero size */
+
+    /* ── WEIGHT ─────────────────────────────────────────────────────────────
+     * Four weights. `bold` and `800` were both in use alongside 600 and 700 with
+     * no rule about which meant what.
+     */
+    --weight-normal: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    /* ── TRACKING ───────────────────────────────────────────────────────────
+     * Uppercase micro-labels need positive tracking to stay legible; headings
+     * need slightly negative. Everything else needs none, and had a scattering
+     * of 1px/2px/3px/4px/6px values applied by hand.
+     */
+    --tracking-tight: -0.015em;
+    --tracking-normal: 0;
+    --tracking-wide: 0.06em;
+    --tracking-caps: 0.1em;
+}
+
+/* ── THE UPPERCASE MICRO-LABEL ──────────────────────────────────────────────
+ * One class for the pattern that appears throughout the chrome: AUDIT TRACE,
+ * SANDBOXES, CRUCIBLE, RECENT, CPU, CLOUD TOKENS. Each of those had its own
+ * hand-set size, weight, colour and letter-spacing, which is why the status bar
+ * read as a different product from the panel beneath it.
+ */
+.ui-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* Machine-produced values sit in mono with tabular figures, so a number that
+ * changes every second does not shift the labels either side of it. */
+.ui-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/*
+ * Form controls do not inherit typography. That is a user-agent default, not an
+ * oversight in this stylesheet: `button`, `input`, `select` and `textarea` fall
+ * back to the platform UI font unless told otherwise, which on Windows is Arial.
+ *
+ * Found by measuring the rendered page rather than by reading the CSS — the
+ * conversation delete button was rendering in Arial while every neighbouring
+ * element was Inter, and nothing in its rule was wrong. Every control that
+ * happened to set a family was fine, so the defect was invisible until one did
+ * not.
+ *
+ * `font: inherit` covers family, size, weight and line-height in one, so a
+ * control added later cannot pick up the platform font by omission.
+ */
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+/*
+ * Inline code, keyboard keys and sample output.
+ *
+ * These have a user-agent default of `monospace` — the GENERIC keyword, which on
+ * Windows resolves to Courier New, not to the JetBrains Mono used everywhere
+ * else. So a filename in a settings card rendered in a visibly different face
+ * from a filename in the audit log, and nothing in either rule was wrong.
+ *
+ * The UA also shrinks them relative to their parent, so the same `<code>` came
+ * out at 12, 13, 14 and 15px in four places on one page depending on what it sat
+ * inside. Fixing the size here removes that entirely: a path is a path whatever
+ * surrounds it.
+ *
+ * Found by measuring the rendered page across every tab, not by reading the CSS.
+ */
+code,
+kbd,
+samp,
+pre {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-family: var(--font-heading);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: #ffffff;
+}
+
+h1 {
+    font-size: var(--text-2xl);
+    line-height: 1.25;
+    margin-bottom: 0.5rem;
+}
+h2 {
+    font-size: var(--text-xl);
+    line-height: 1.3;
+    margin-bottom: 0.5rem;
+}
+h3 {
+    font-size: var(--text-lg);
+    line-height: 1.35;
+}
+
+.app-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+}
+
+.sidebar {
+    width: 250px;
+    background: var(--panel-bg);
+    border-right: 1px solid var(--border-color);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(10px);
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 3rem;
+}
+
+/*
+ * The stacked-stones mark. Sized in px rather than rem so it cannot drift out of
+ * optical balance with the wordmark when a user changes their base font size —
+ * a logo that rescales unevenly stops being the same logo.
+ */
+.logo-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: block;
+}
+
+/*
+ * `.pulse-mini` and its `slowPulse` keyframes were removed on 2026-08-16 with
+ * the sidebar logo change. Checked first: the sidebar was the only user of
+ * either, and the keyframes had no other reference. A rule kept "just in case"
+ * is how a stylesheet accumulates selectors nobody can safely delete later.
+ */
+
+/*
+ * The sidebar wordmark. Was mono, which put the product's own name in the face
+ * reserved for machine output and made it read as a terminal prompt rather than
+ * a logo — while the wordmark in `cairn-logo.svg` beside it is a geometric sans.
+ * The two are now the same face.
+ */
+/*
+ * The sidebar lockup: mark, name, and the second half of the name beneath it.
+ * The app should feel like the product incarnation of the brand — but compactly,
+ * so the full website wordmark would be wrong here.
+ */
+.logo-lockup {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.logo-text {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    color: #ffffff;
+    line-height: 1.1;
+}
+
+.logo-subtext {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+/* ── SLASH COMMAND MENU ─────────────────────────────────────────────────────
+ * Opens upward: the composer is at the bottom of the window, so a downward menu
+ * would open off-screen.
+ */
+.slash-menu {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    z-index: 40;
+    padding: 0.3rem;
+}
+
+/* Says what the list IS. Without it the menu is a bare set of words, and the
+ * one property worth knowing about these commands — that no model is involved —
+ * is invisible at the moment it matters. */
+.slash-head {
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.15rem 0.6rem 0.45rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 0.35rem;
+}
+
+/* A "/" that matches nothing says so rather than closing. An unknown /command is
+ * refused server-side, so telling the user here beats letting them press Enter. */
+.slash-empty {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    padding: 0.5rem 0.6rem;
+    line-height: 1.45;
+}
+
+.slash-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.slash-item-active,
+.slash-item:hover {
+    background: rgba(99, 179, 255, 0.12);
+}
+
+.slash-item-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--accent-blue);
+    min-width: 84px;
+    flex-shrink: 0;
+}
+
+.slash-item-summary {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+/* ── TRUST & AUDIT ──────────────────────────────────────────────────────────
+ * The product is named Trust Fabric and trust had no place in its navigation.
+ * Each card answers one question a regulated buyer actually asks.
+ *
+ * Rebuilt 2026-08-16. The first version gave every card the same shape — a
+ * heading, a paragraph, and a mono panel — which meant the eye had no way to
+ * find the answer, and two of the five panels contained authored prose set in
+ * the typeface this product reserves for machine output. See the comment above
+ * `#trust-view` in index.html for the full account.
+ *
+ * The rule the layout now encodes: a card LEADS with what was measured. The
+ * chip is the answer, the lede explains what the answer means, and mono appears
+ * only where a machine produced the characters.
+ */
+
+/* The four figures asked for before anything else on the page is read. */
+.trust-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1px;
+    background: var(--border-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+}
+
+.trust-stat {
+    background: var(--panel-bg);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+/* Tabular so a figure that changes does not shift its own label. */
+.trust-stat-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+    line-height: 1.1;
+}
+
+/* A figure that is a short verdict rather than a number reads as prose, not as
+ * a measurement, so it drops to the sans face and a size that fits a phrase. */
+.trust-stat-value.is-phrase {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    line-height: 1.3;
+}
+
+/* `align-items: stretch` — cards in a row share a height and their bottom edges
+ * line up. It was `start`, which let each card shrink to its own content, so a
+ * row of four read as a ragged staircase and the shortest card looked like it
+ * had failed to load. The content inside is top-aligned regardless, so nothing
+ * is stretched except the panel itself. */
+.trust-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1rem;
+    align-items: stretch;
+}
+
+/* The verification report is a multi-line machine capability table; it reads
+ * badly in a third of a row and well across the full width. */
+.trust-card-wide {
+    grid-column: 1 / -1;
+}
+
+.trust-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    height: 100%;
+}
+
+/* The action sits on the bottom edge of every card that has one, so a row of
+ * cards has its buttons on one line rather than wherever the prose happened to
+ * end. */
+.trust-card .action-btn {
+    margin-top: auto;
+}
+
+.trust-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.1rem;
+}
+
+.trust-card-head h3 {
+    margin: 0;
+}
+
+/* The verdict. Colour carries state, but never alone — the text says it too,
+ * because a colour-blind auditor is still an auditor. */
+.trust-chip {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 0.2rem 0.55rem;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    flex-shrink: 0;
+}
+
+.trust-chip.is-ok {
+    background: rgba(104, 157, 106, 0.15);
+    border-color: rgba(104, 157, 106, 0.4);
+    color: #8fce90;
+}
+
+.trust-chip.is-warn {
+    background: rgba(214, 184, 100, 0.15);
+    border-color: rgba(214, 184, 100, 0.4);
+    color: var(--accent-gold);
+}
+
+.trust-chip.is-bad {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #f87171;
+}
+
+/* Not-yet-read and could-not-be-read are both this. Neither is a pass. */
+.trust-chip.is-unknown {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: var(--border-color);
+    color: var(--text-muted);
+}
+
+.trust-card-lede {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    line-height: 1.55;
+    margin: 0;
+}
+
+/* Derived facts, read from the running system. Sans, because these are
+ * sentences the system composed for a person — the mono treatment below is for
+ * output that arrived already formatted. */
+.trust-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: #cfd8e6;
+}
+
+.trust-detail-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.trust-detail-row::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent-blue);
+    flex-shrink: 0;
+    transform: translateY(-3px);
+}
+
+/* The three most recent audit entries. A preview, not the record — the button
+ * underneath opens the record. */
+.trust-recent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.trust-recent-row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: #cfd8e6;
+    border-left: 2px solid var(--border-color);
+    padding-left: 0.6rem;
+}
+
+.trust-recent-time {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+.trust-recent-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.trust-empty {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* Machine-reported state, so mono — and pre-wrap because the handlers return
+ * indented, line-broken reports that lose their structure when collapsed. */
+.trust-card-body {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    color: #cfd8e6;
+    white-space: pre-wrap;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    padding: 0.6rem 0.7rem;
+    max-height: 260px;
+    overflow: auto;
+}
+
+/* ── MODEL LIBRARY: CHOOSING A BUILD ────────────────────────────────────────
+ *
+ * Until 2026-08-16 only the recommended build had a download control and every
+ * other build was greyed-out text reading "runs here" or an exclusion reason.
+ * That confused a recommendation with a permission: an operator who had a good
+ * reason to pull a different build — a second GPU arriving, staging for another
+ * machine, comparing quality against the safe choice — had no way to act.
+ *
+ * Every build is now a radio row. The recommendation is preselected, marked, and
+ * lifted; the others carry their consequence rather than being disabled. The
+ * action bar restates whatever is selected, so the recommendation, the list and
+ * the button are one decision instead of three adjacent panels.
+ */
+.lib-recommendation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin: 0.35rem 0 0.6rem;
+    padding: 0.5rem 0.65rem;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    color: #d7f5e6;
+}
+
+.lib-recommendation strong {
+    font-family: var(--font-mono);
+    color: #10b981;
+}
+
+.lib-recommendation-mark {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: #10b981;
+}
+
+.lib-recommendation-meta {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+
+.lib-recommendation-caveat {
+    flex-basis: 100%;
+    color: #f59e0b;
+    font-size: var(--text-xs);
+}
+
+.lib-recommendation-none {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+}
+
+.lib-builds {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+/* A whole row is the hit target, not just the radio. */
+.lib-build {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: var(--text-xs);
+    transition: background 0.12s;
+}
+
+.lib-build:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.lib-build input[type='radio'] {
+    margin: 0;
+    accent-color: #10b981;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.lib-build-tag {
+    font-family: var(--font-mono);
+    color: #cfd8e6;
+    flex-shrink: 0;
+}
+
+.lib-build-meta {
+    color: var(--text-muted);
+    font-size: var(--text-2xs);
+    white-space: nowrap;
+}
+
+.lib-build-fit {
+    margin-left: auto;
+    text-align: right;
+    font-size: var(--text-2xs);
+}
+
+.lib-build-badge {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: #052e1c;
+    background: #10b981;
+    border-radius: 3px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+}
+
+.lib-build-recommended {
+    background: rgba(16, 185, 129, 0.09);
+    box-shadow: inset 2px 0 0 #10b981;
+}
+
+.lib-build-recommended .lib-build-tag {
+    color: #eafaf2;
+    font-weight: var(--weight-medium);
+}
+
+.lib-action {
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lib-action-selection {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-bottom: 0.45rem;
+    line-height: 1.55;
+}
+
+.lib-action-selection strong {
+    font-family: var(--font-mono);
+    color: var(--text-main);
+}
+
+.lib-action-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.lib-action-size {
+    color: var(--text-muted);
+}
+
+.lib-action-ok {
+    color: #10b981;
+}
+
+.lib-action-warn {
+    display: block;
+    color: #f59e0b;
+    margin-top: 0.15rem;
+}
+
+.lib-action-controls {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.lib-action-role {
+    padding: 0.3rem 0.45rem;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    color: #e8eef8;
+    font-size: var(--text-xs);
+}
+
+.lib-action-download {
+    font-size: var(--text-xs);
+}
+
+.lib-action-status {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+/* ── STARTER CHIPS ──────────────────────────────────────────────────────────
+ * Three suggestions above the input, each retired once used. Styled as quiet
+ * affordances rather than primary buttons: they are an offer, and the input
+ * below them remains the main path. `hidden` on the container is honoured by
+ * the attribute rather than a class, so a starter strip with nothing left in it
+ * occupies no space at all.
+ */
+.starter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+.starter-chips[hidden] {
+    display: none;
+}
+
+.starter-chip {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.3;
+    text-align: left;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 0.35rem 0.8rem;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.starter-chip:hover:not(:disabled) {
+    background: rgba(99, 179, 255, 0.1);
+    border-color: var(--accent-blue);
+    color: var(--text-main);
+}
+
+.starter-chip:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+.starter-chip:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* ── MODEL DOWNLOAD PROGRESS ────────────────────────────────────────────────
+ * A 30GB download used to show nothing on the card that requested it: the
+ * WebSocket progress events were handled only by the fleet-assessment panel, so
+ * the operator clicked, was told the model was "installed and assigned", and
+ * watched a static card for the next half hour.
+ *
+ * The bar is deliberately plain and the numbers beside it are the server's own
+ * aggregated byte counts rather than anything computed here — two surfaces
+ * rounding the same download differently is how a progress display starts
+ * disagreeing with itself.
+ */
+.lib-action-status {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.pull-line {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.pull-track {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.pull-fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+    transition: width 0.3s ease;
+}
+
+/* ── TELEMETRY STRIP ────────────────────────────────────────────────────────
+ *
+ * The whole strip used to be `font-family: var(--font-mono)` at the container,
+ * so CPU, RAM, AUDIT TRACE, CLOUD TOKENS and every value inherited mono — and
+ * the strip read as a different product from the panel below it. Each item also
+ * carried its own inline colour and weight.
+ *
+ * Now: labels are sans micro-caps like every other label in the chrome, and only
+ * the measured VALUES are mono, with tabular figures so a number that updates
+ * every second does not shove its neighbours sideways.
+ */
+.telemetry-metric {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.telemetry-metric-label {
+    color: var(--accent-blue);
+}
+
+/* GPU and VRAM are the two that report the accelerator rather than the host, and
+ * the colour split predates this change — kept, because an operator scanning for
+ * VRAM pressure is looking for green. */
+.telemetry-metric:nth-last-child(-n + 2) .telemetry-metric-label {
+    color: #10b981;
+}
+
+.telemetry-unit {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+}
+
+.telemetry-group {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.telemetry-group-cloud {
+    color: var(--accent-blue);
+}
+.telemetry-group-local {
+    color: var(--accent-green);
+}
+
+.telemetry-cloud {
+    color: var(--accent-blue);
+}
+.telemetry-local {
+    color: var(--accent-green);
+}
+
+/* A historical total is context for the live figure, not a peer of it. */
+.telemetry-hist {
+    opacity: 0.75;
+}
+.telemetry-hist-label {
+    margin-left: 0.4rem;
+}
+
+.nav-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: transparent;
+    color: var(--text-muted);
+    border: none;
+    text-align: left;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: var(--text-base);
+    font-family: var(--font-sans);
+    transition: all 0.2s;
+}
+
+.nav-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
+}
+.nav-btn.active {
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--accent-blue);
+    border-left: 3px solid var(--accent-blue);
+}
+
+/* Best-effort pillar mapping (not every nav item has a single owning pillar —
+ * Model Fleet and Settings both span several, so neither carries one). Dimmed
+ * at rest and full opacity on hover/active, matching how the label itself
+ * behaves rather than competing with it. */
+/* ── SIZE, 2026-08-30: 16px AT 0.7 OPACITY WAS NOT VISIBLE ──────────────────
+ * Reported by the operator against the live Command Centre, and the same report
+ * the pillar strip below got a day earlier. Two things were working against
+ * these: 16px is smaller than the 15px label beside them once the glyph's own
+ * padding inside its 512 viewBox is taken off, and 0.7 opacity over a dark
+ * sidebar left them closer to the background than to the text they belong to.
+ *
+ * 22px matches `.pillar-status-icon`, so the two icon sets in the chrome are one
+ * size rather than two, and the resting opacity is raised enough to read while
+ * still sitting below the active state it has to contrast with.
+ */
+.nav-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    opacity: 0.85;
+    transition: opacity 0.2s;
+}
+.nav-btn:hover .nav-icon,
+.nav-btn.active .nav-icon {
+    opacity: 1;
+}
+
+.main-content {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.view-section {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    padding: 2rem;
+    overflow-y: auto; /* ← all views scroll vertically */
+    overflow-x: hidden;
+}
+
+/* Ensure dropdown options have dark backgrounds */
+select option {
+    background-color: #1e1e24;
+    color: #fff;
+}
+
+/* Console view manages its own scroll internally — don't double-scroll it */
+#console-view {
+    overflow: hidden;
+}
+
+.view-section.active {
+    display: flex;
+}
+
+/* Thin dark scrollbar for scrollable views */
+.view-section::-webkit-scrollbar {
+    width: 5px;
+}
+.view-section::-webkit-scrollbar-track {
+    background: transparent;
+}
+.view-section::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+}
+.view-section::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* Pulse Line UI */
+.visualizer-container {
+    flex: 0 0 250px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+}
+
+.pulse-container {
+    width: 100%;
+    max-width: 800px;
+    height: 150px;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pulse-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.pulse-path {
+    fill: none;
+    stroke-width: 15;
+    stroke-linecap: round;
+    transition: all 0.3s ease;
+}
+
+/* States */
+.pulse-path.idle {
+    stroke: var(--accent-blue);
+    filter: drop-shadow(0 0 15px var(--accent-blue));
+    opacity: 0.5;
+}
+
+.pulse-path.cloud {
+    stroke: var(--accent-purple);
+    filter: drop-shadow(0 0 20px var(--accent-purple));
+    stroke-width: 20;
+}
+
+.pulse-path.local {
+    stroke: var(--accent-green);
+    filter: drop-shadow(0 0 25px var(--accent-green));
+    stroke-width: 25;
+}
+
+/* ── IT IS A LABEL, SO IT IS SET IN THE LABEL FACE ──────────────────────────
+ * This was `var(--font-mono)`, which put JetBrains Mono next to Inter inside the
+ * same pill and read as though it had been pasted in from somewhere else. The
+ * rule it broke is stated at the top of this file: `--font-mono` is machine
+ * output ONLY — captured stdout, code, hashes — and `--font-sans` is
+ * "everything a person reads: body, labels, buttons, nav". IDLE is a word a
+ * person reads, not a byte a machine emitted.
+ *
+ * Uppercase and the wide tracking stay: those make it read as a STATUS rather
+ * than as prose, and they are how every other status chip in this interface is
+ * set. It was only ever the typeface that was foreign.
+ *
+ * The absolute positioning went with it. It belonged to a pulse graphic this
+ * label no longer sits under, and the single remaining call site was already
+ * fighting it with an inline `style="position: static"` — a class and its only
+ * user disagreeing in opposite directions, which is a thing to remove rather
+ * than to keep balanced.
+ */
+.status-label {
+    font-family: var(--font-sans);
+    /* `--text-sm` is the scale's own entry for "dense UI: table cells, list rows,
+     * pills", which is exactly what this is — a state word in the chrome beside
+     * the pillar strip. It was `--text-base`, the token labelled "body prose and
+     * chat", so a two-word status was set at the same size as the conversation
+     * and read as louder than the answer it was describing. */
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    white-space: nowrap;
+}
+
+#terminal-output div {
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.1;
+}
+
+#terminal-output div.qr-code {
+    line-height: 1;
+    letter-spacing: var(--tracking-normal);
+    font-family: var(--font-qr);
+    white-space: pre !important;
+}
+
+.status-label.cloud {
+    color: var(--accent-purple);
+}
+.status-label.local {
+    color: var(--accent-green);
+}
+
+/* ── WAITING ON A MODEL TO LOAD ──────────────────────────────────────────────
+ *
+ * Its own colour because it is its own condition. `.cloud` and `.local` say
+ * WHERE the work is happening; this says the work has not started yet, and an
+ * operator reading a green LOCAL label has no way to tell a model that is
+ * answering from one that has not finished loading.
+ *
+ * Amber rather than red: a cold start is expected and correct — 21 seconds for
+ * an 81GB model on this fleet — and colouring an ordinary wait as a fault is how
+ * a status strip stops being believed.
+ *
+ * The label carries a model name and a host, so it is allowed to wrap where the
+ * short stage words are not. `.status-label` sets `nowrap` for those; a
+ * clipped "LOADING qwen3.5:122b on…" would hide the two facts it exists to give.
+ */
+.status-label.loading {
+    color: var(--accent-amber, #ffc53d);
+    /* Kept on ONE line. This label lives in a horizontal status bar beside the
+     * pillar strip, and letting it wrap would grow the bar mid-turn — a layout
+     * that moves while you are reading it is worse than a truncated string.
+     * The full text, address included, is already on the tooltip. */
+    max-width: 42ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Communication-path indicator: which pillar is talking right now, shown as
+ * icons rather than the sentence that used to sit here — that sentence is
+ * still written in full to the audit trail, so printing it twice was the
+ * information duplicated, not lost. All seven dim to a resting state; the one
+ * currently active brightens and glows in its own brand colour. */
+/* Gap widened with the marks below — seven 30px icons at a 6px gap read as one
+ * striped block rather than as seven separate indicators. */
+.pillar-status-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* The flow layer below is positioned against this. */
+    position: relative;
+}
+
+/* ── SYNTHESIS IS A CONNECTION, NOT AN EIGHTH ICON ───────────────────────────
+ *
+ * There are seven pillars and synthesis is not one of them — it is a PURPOSE, the
+ * same taxonomy that separates routing, generation, embedding and attestation for
+ * cost attribution, and it is BEACON's work. Adding an eighth mark would state
+ * something false about the architecture in the one place an operator looks to
+ * learn it, and would break the pillar contract chain's own vocabulary.
+ *
+ * What synthesis actually IS, is a hand-off: a pillar produced something — FORGE
+ * ran a tool, ATLAS retrieved — and BEACON turns it into an answer. So it is drawn
+ * as the thing it is, an edge between two nodes, flowing toward BEACON.
+ *
+ * The source is the pillar that genuinely just ran, not a decoration: if nothing
+ * ran before it, nothing is drawn.
+ */
+.pillar-flow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+.pillar-flow.on {
+    opacity: 1;
+}
+.pillar-flow path {
+    fill: none;
+    stroke: var(--accent-blue, #4a9eff);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-dasharray: 3 5;
+    filter: drop-shadow(0 0 3px var(--accent-blue, #4a9eff));
+    animation: pillar-flow-run 0.9s linear infinite;
+}
+@keyframes pillar-flow-run {
+    to {
+        stroke-dashoffset: -16;
+    }
+}
+/* A moving dash is the whole signal, so with motion reduced the line still says
+ * "these two are connected" — it simply stops travelling. */
+@media (prefers-reduced-motion: reduce) {
+    .pillar-flow path {
+        animation: none;
+        stroke-dasharray: none;
+        opacity: 0.7;
+    }
+}
+
+/* ── SIZE, 2026-08-29: 15px WAS TOO SMALL TO READ ────────────────────────────
+ * Reported by the operator against the live Command Centre. These marks are the
+ * only thing in the top pill that says WHICH pillar is working — the sentence
+ * that used to say it in words was removed when this strip replaced it — so an
+ * icon nobody can resolve at a glance has taken a readable statement and made it
+ * decorative.
+ *
+ * 15px was also the box, not the mark: the resting `scale(0.88)` shrank it to
+ * ~13px, and the marks carry internal padding within their 512 viewBox, so the
+ * glyph itself was smaller again. Six of the seven are distinguishable only by
+ * silhouette at that size.
+ *
+ * 22px, resting at 0.94 rather than 0.88. Measured against the real header
+ * rather than asserted — the two rule sets swapped live on `index.html`:
+ *
+ *     strip width   135px -> 190px
+ *     pill height    29px ->  30px
+ *     header height  48px ->  49px
+ *
+ * One pixel of header for 40% more icon, because the pill was already sized by
+ * the 14px IDLE label's line box and the marks were sitting well inside it.
+ *
+ * The assets did not need changing and were deliberately not changed: these are
+ * SVGs on a 512 viewBox, so they were never resolution-limited, only sized down.
+ * `*-icon.svg` — the other set — carries an app-tile plate behind the glyph, and
+ * seven plates in a row would read as seven buttons rather than one indicator.
+ */
+/* ── 2026-08-30: 22px, AND STILL TOO SMALL FOR THE SPACE ────────────────────
+ * The day before, this went 15px -> 22px on the same report. The operator's
+ * follow-up is that the pill is small for the room it has: the telemetry header
+ * is 1350px wide and the pill was occupying 257px of it, leaving most of the bar
+ * empty while the one element that says WHICH PILLAR IS WORKING sat at 22px.
+ *
+ * 30px, with the pill's own padding and gap widened to match — see the inline
+ * style on the strip's container in index.html. This is the primary live
+ * indicator in the whole interface and it should be legible at a glance from
+ * normal seating distance, which is what "fit the space" means here.
+ *
+ * The assets are SVGs on a 512 viewBox and were never resolution-limited.
+ */
+.pillar-status-icon {
+    width: 30px;
+    height: 30px;
+    display: block;
+    opacity: 0.25;
+    filter: grayscale(1);
+    transform: scale(0.94);
+    transition:
+        opacity 0.25s ease,
+        filter 0.25s ease,
+        transform 0.25s ease;
+}
+
+.pillar-status-icon.active {
+    opacity: 1;
+    transform: scale(1.15);
+    /* Colour repeats manifest.json's per-pillar `color` field — the source of
+     * truth for pillar branding lives there, not here; keep the two in sync
+     * by hand if a pillar's colour ever changes. */
+    filter: grayscale(0) drop-shadow(0 0 4px var(--pillar-glow));
+}
+
+/* ── A PILLAR THAT HAS ALREADY DONE ITS PART OF THIS TURN ────────────────────
+ *
+ * Three states, because a turn has three kinds of pillar and the strip could
+ * previously only show two. Everything that was not the single active icon
+ * rendered identically to a pillar that had done nothing at all — so a turn that
+ * routed on PATH, retrieved through ATLAS and composed on BEACON looked, at the
+ * moment of composing, exactly like a turn that had only ever touched BEACON.
+ * The work was real and the strip was the one place it was invisible.
+ *
+ * Deliberately quieter than `.active`: brighter than idle so participation
+ * reads, dimmer so the eye still lands on what is happening NOW. Colour is kept
+ * (grayscale 0) because the colour IS the pillar's identity — that is what makes
+ * the set legible at a glance — but the glow is not, since the glow is what says
+ * "this one, right now".
+ */
+.pillar-status-icon.contributed {
+    opacity: 0.72;
+    transform: scale(1);
+    filter: grayscale(0.15);
+}
+
+/* The two ends of a hand-off are the subject of the animation between them, so
+ * they are lifted a little above an ordinary contributor. */
+.pillar-status-icon.flow-end {
+    opacity: 0.85;
+    filter: grayscale(0) drop-shadow(0 0 3px var(--pillar-glow));
+}
+
+/* An active pillar is never dimmed by also being a contributor or a flow end:
+ * this reinstates the active treatment whatever else it has picked up, rather
+ * than depending on rule order, which is how a cascade collision starts. */
+.pillar-status-icon.active.contributed,
+.pillar-status-icon.active.flow-end {
+    opacity: 1;
+    transform: scale(1.15);
+    filter: grayscale(0) drop-shadow(0 0 4px var(--pillar-glow));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pillar-status-icon {
+        transition: none;
+    }
+}
+
+.pillar-status-icon[data-pillar='cairn'] {
+    --pillar-glow: #3f8bf7;
+}
+.pillar-status-icon[data-pillar='path'] {
+    --pillar-glow: #36cfc9;
+}
+.pillar-status-icon[data-pillar='beacon'] {
+    --pillar-glow: #ffc53d;
+}
+.pillar-status-icon[data-pillar='compass'] {
+    --pillar-glow: #b37feb;
+}
+.pillar-status-icon[data-pillar='atlas'] {
+    --pillar-glow: #40a9ff;
+}
+.pillar-status-icon[data-pillar='forge'] {
+    --pillar-glow: #ff7a45;
+}
+.pillar-status-icon[data-pillar='crucible'] {
+    --pillar-glow: #f759ab;
+}
+
+/* Chat Container */
+.chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+}
+
+.chat-history {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.message {
+    padding: 1.25rem 1.5rem;
+    border-radius: 10px;
+    max-width: 85%;
+    line-height: 1.6;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    margin-bottom: 0.5rem;
+}
+
+.message-text {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    display: inline-block;
+    max-width: 100%;
+    color: #e5e5e5;
+    font-size: var(--text-base);
+}
+
+.system-msg {
+    align-self: center;
+    color: var(--text-muted);
+    font-size: var(--text-md);
+    border: 1px dashed var(--border-color);
+    max-width: 100%;
+}
+.user-msg {
+    align-self: flex-end;
+    background: #252528;
+    border-left: 3px solid var(--accent-gold);
+}
+.agent-msg {
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid var(--border-color);
+}
+
+/* Thinking Indicator */
+/* ── THE SILENCE WAS THE PROBLEM, NOT THE WAIT (2026-09-19) ──────────────
+   A cold model load is tens of seconds, and the chat showed three animated
+   dots throughout -- indistinguishable from a hung turn to the first outside
+   reviewer, who read a 40s load as an unhandled hang. The status strip already
+   carried the detail; the place the operator was actually looking did not.
+   Tokens, not literals, so the typography gate still holds. */
+.thinking-note {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    padding-top: 6px;
+    line-height: 1.5;
+}
+.thinking-note:empty {
+    display: none;
+}
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-top: 8px;
+}
+.typing-dot {
+    width: 6px;
+    height: 6px;
+    background-color: var(--text-muted);
+    border-radius: 50%;
+    animation: typing 1.4s infinite ease-in-out both;
+}
+.typing-dot:nth-child(1) {
+    animation-delay: -0.32s;
+}
+.typing-dot:nth-child(2) {
+    animation-delay: -0.16s;
+}
+@keyframes typing {
+    0%,
+    80%,
+    100% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* `position: relative` is LOAD-BEARING, not cosmetic.
+ *
+ * `.slash-menu` is `position: absolute; bottom: calc(100% + 8px)`, and the
+ * comment beside it in index.html asserted this container was relative. It was
+ * `static`. The menu therefore anchored to `#chat-container`, the nearest
+ * positioned ancestor, and rendered at top: -172px — 172 pixels above the top of
+ * the viewport, entirely off screen.
+ *
+ * Nothing threw. Typing "/" built the list, set display:block and reported a
+ * perfectly healthy menu; it was simply somewhere nobody could see. A comment
+ * asserting the property the code depends on, while the property is absent, is
+ * §1 in a stylesheet. Measured, not guessed: the rect was read from the running
+ * page. */
+.input-area {
+    position: relative;
+    padding: 1.25rem;
+    display: flex;
+    gap: 0.75rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-color);
+}
+
+#chat-input {
+    flex: 1;
+    background: #1c1c1f;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 0.85rem 1.2rem;
+    color: white;
+    font-size: var(--text-base);
+    font-family: var(--font-sans);
+    outline: none;
+    resize: none;
+    min-height: 48px;
+    max-height: 150px;
+    overflow-y: auto;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+#chat-input:focus {
+    border-color: #555;
+}
+
+.action-btn {
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 0.65rem 1.1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: var(--weight-medium);
+    font-size: var(--text-md);
+    font-family: var(--font-sans);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+.action-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    color: #ffffff;
+    border-color: rgba(96, 165, 250, 0.45);
+    transform: translateY(-1px);
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.35),
+        0 0 10px rgba(96, 165, 250, 0.2);
+}
+.action-btn:active {
+    transform: translateY(0);
+}
+.action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+.action-btn-primary {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.85), rgba(29, 78, 216, 0.85));
+    color: #ffffff;
+    border: 1px solid rgba(96, 165, 250, 0.4);
+}
+.action-btn-primary:hover {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 1), rgba(29, 78, 216, 1));
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+}
+.action-btn-success {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.25));
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+}
+.action-btn-success:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.4), rgba(5, 150, 105, 0.4));
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+}
+/* Destructive actions: Delete, Purge, Revoke. One per group, and never the
+   only control — a card whose sole affordance is Delete reads as a warning. */
+.action-btn-danger {
+    background: rgba(239, 68, 68, 0.14);
+    color: var(--accent-red);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+.action-btn-danger:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #ffffff;
+    border-color: rgba(239, 68, 68, 0.6);
+    box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
+}
+/* Telemetry & Metrics Grid */
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+.metric-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+.metric-card h3 {
+    font-size: var(--text-base);
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+.metric-value {
+    font-size: var(--text-3xl);
+    font-family: var(--font-mono);
+    color: var(--accent-blue);
+    margin-bottom: 1rem;
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+}
+.progress-bar {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.progress-fill {
+    height: 100%;
+    background: var(--accent-blue);
+    box-shadow: 0 0 10px var(--accent-blue);
+    transition: width 0.5s ease;
+}
+
+/* Models & Vault Grid */
+.models-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+}
+.model-fleet-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+.model-fleet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+.model-warmth-badge {
+    font-size: var(--text-xs);
+    padding: 0.2rem 0.5rem;
+    border-radius: 20px;
+    font-family: var(--font-mono);
+    font-weight: var(--weight-semibold);
+}
+.model-warmth-badge.warm {
+    background: rgba(249, 115, 22, 0.15);
+    color: #fb923c;
+    border: 1px solid rgba(249, 115, 22, 0.3);
+}
+.model-warmth-badge.cold {
+    background: rgba(99, 102, 241, 0.12);
+    color: #818cf8;
+    border: 1px solid rgba(99, 102, 241, 0.25);
+}
+.model-fleet-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    color: var(--accent-blue);
+    margin-bottom: 0.3rem;
+}
+.model-fleet-role {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+/* ── Host capacity card, at the top of the Fleet tab ─────────────────────────
+ * What this machine can hold, stated before the list of what is on it.
+ *
+ * Two typographic rules from §16 apply here and they pull in opposite
+ * directions, which is the whole reason this block exists rather than a handful
+ * of inline styles. The FIGURES are machine-reported, so they take the mono face
+ * (`.ui-value`). The LABELS beside them and the sentences underneath are written
+ * for a person, so they take the reading face — the Trust & Audit cards shipped
+ * with authored prose in the mono face reserved for measurements, on the tab
+ * whose purpose is telling those two apart, and this card carries the same risk
+ * in a smaller space.
+ *
+ * `align-items: stretch` on the row, for the reason the Trust cards needed it:
+ * a shorter cell shrinking to its content reads as one that failed to load.
+ */
+.host-capacity {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+.host-capacity-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 1.75rem;
+    margin-bottom: 0.9rem;
+}
+.host-capacity-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+/* `.ui-label` and `.ui-value` already carry the face, size, weight and tracking
+   for this pair. Only the step is raised here — this is the headline figure on
+   the tab, not a telemetry-strip value — and nothing else is restated, because a
+   second definition of the same thing is how 24 distinct font sizes accumulated
+   in this file in the first place. */
+.host-capacity-figure .ui-value {
+    font-size: var(--text-md);
+}
+/* An unestablished figure is not a small figure. It leaves the mono face
+   entirely: mono is reserved for machine output, and "not established" is a
+   statement about the absence of any. */
+.host-capacity-figure .ui-value.unknown {
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+}
+.host-capacity-envelope {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+.host-capacity-basis {
+    display: inline-block;
+    font-size: var(--text-xs);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+.host-capacity-basis.measured {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #34d399;
+}
+.host-capacity-basis.assumed {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+}
+.host-capacity-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border-color);
+    font-size: var(--text-sm);
+    color: var(--text-main);
+    flex-wrap: wrap;
+}
+.host-capacity-hidden-note {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+/* The fit line on an installed model card. Same three states, same colours and
+   same words as the model library's build rows, because an operator reading
+   "Spills to system memory" in two places must not have to wonder whether the
+   two panels mean the same thing by it. */
+.model-fleet-fit {
+    font-size: var(--text-xs);
+    margin-top: 0.4rem;
+}
+.model-fleet-fit.gpu {
+    color: #34d399;
+}
+.model-fleet-fit.spill {
+    color: #fbbf24;
+}
+.model-fleet-fit.too_large {
+    color: #f87171;
+}
+.model-fleet-fit.unknown {
+    color: var(--text-muted);
+}
+/* A model on another declared host. Not a fault and not a fit — this machine
+   cannot measure another host's memory, so the chip states the fact it can
+   establish rather than borrowing one of the three local verdicts. */
+.model-fleet-fit.remote {
+    color: #7dd3fc;
+}
+
+/* ── Automation Vault cards ───────────────────────────────────────────────────
+ * These had no rules of their own: the card was `.model-fleet-card` plus four
+ * inline styles (`display:flex; justify-content:space-between; align-items:center`).
+ * Three things went wrong with that, and all three are visible on the operator's
+ * screen rather than in any test.
+ *
+ *  1. A vault filename is ONE unbroken token in a monospace face, and a flex item
+ *     defaults to `min-width: auto` — it refuses to shrink below its own
+ *     min-content width. `powershell_calling_getciminstance.ps1` therefore held
+ *     the text column wider than the 240px track, and the Delete button was
+ *     pushed out past the card's right edge, overlapping the card beside it.
+ *  2. `align-items: center` centred the button against a description of variable
+ *     length, so across a row the buttons sat at whatever vertical position each
+ *     card's own text happened to produce. Nothing was misaligned by a rule; the
+ *     rule was aligning against the wrong thing.
+ *  3. The descriptions are whole sentences of unbounded length (`save_script`
+ *     stores the request verbatim), so cards in one row had wildly different
+ *     heights and the text ran under the button.
+ *
+ * The fix is a column with the actions pinned to the bottom by `margin-top: auto`
+ * and the name allowed to wrap. Grid stretch then gives every card in a row the
+ * same height, so the controls line up because they are on the same baseline,
+ * not because the content happened to agree.
+ */
+.vault-grid {
+    display: grid;
+    /* 280 not 240: a monospace .ps1 name needs the extra track before it has to
+       wrap mid-word. `min(280px, 100%)` rather than a bare 280px, because
+       auto-fill still lays a 280px track in a container narrower than that and
+       the grid then overflows its own panel. */
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 1rem;
+}
+.vault-card {
+    display: flex;
+    flex-direction: column;
+    /* Without this a grid item is also min-content-floored and the long name
+       widens the whole track, reintroducing the overflow one level up. */
+    min-width: 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.1rem 1.2rem;
+}
+.vault-card-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    line-height: 1.4;
+    color: var(--accent-blue);
+    /* `anywhere` rather than `break-word`: only `anywhere` also lowers the
+       min-content width, which is the property that was overflowing the track. */
+    overflow-wrap: anywhere;
+    margin: 0 0 0.5rem;
+}
+.vault-card-desc {
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+    /* Clamped rather than truncated with an ellipsis at a character count: the
+       full text stays in the title attribute, so nothing is lost, and the cards
+       stay a readable height. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    margin: 0 0 1rem;
+}
+.vault-card-actions {
+    /* The whole fix for "delete buttons misplaced": bottom of the card, always,
+       whatever the description above it did. */
+    margin-top: auto;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.vault-card-actions .action-btn {
+    padding: 0.35rem 0.75rem;
+    font-size: var(--text-xs);
+}
+.vault-card-empty {
+    grid-column: 1 / -1;
+    padding: 1.25rem;
+    border: 1px dashed var(--border-color);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: var(--text-md);
+}
+
+/* Settings Grid */
+.settings-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+.setting-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    padding: 1.5rem;
+    border-radius: 8px;
+}
+.setting-card h3 {
+    margin-bottom: 1rem;
+    color: var(--accent-blue);
+}
+
+/* ── CONVERSATION HISTORY PANEL ─────────────────────────────────────── */
+.console-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 0;
+}
+
+.conv-sidebar {
+    width: 220px;
+    min-width: 220px;
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.new-chat-btn {
+    margin: 0.75rem;
+    padding: 0.6rem 1rem;
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-wide);
+    transition: all 0.2s;
+    text-align: left;
+}
+.new-chat-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+.conv-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0.5rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.conv-list::-webkit-scrollbar {
+    width: 4px;
+}
+.conv-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+.conv-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+}
+
+.conv-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+}
+.conv-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+.conv-item.active {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--border-color);
+}
+.conv-item-text {
+    flex: 1;
+    overflow: hidden;
+}
+.conv-item-title {
+    font-size: var(--text-sm);
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+.conv-item-meta {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+.conv-delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: var(--text-md);
+    opacity: 0;
+    padding: 2px 4px;
+    border-radius: 3px;
+    transition:
+        opacity 0.15s,
+        color 0.15s;
+    flex-shrink: 0;
+}
+.conv-item:hover .conv-delete-btn {
+    opacity: 1;
+}
+.conv-delete-btn:hover {
+    color: #ef4444;
+}
+
+/* Configuration & Security Model Typography Refinement */
+.config-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    font-size: var(--text-md);
+    line-height: 1.5;
+}
+
+.config-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: baseline;
+}
+
+.config-item-label {
+    font-weight: var(--weight-semibold);
+    color: #e2e8f0;
+    min-width: 140px;
+}
+
+.config-item-value {
+    font-weight: var(--weight-normal);
+    color: #9ca3af;
+}
+
+.build-identity {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.15);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-align: right;
+}
+
+/*
+ * Settings tabs. `settings-tab` is a filter control inside a view, not top-level
+ * navigation, so it deliberately does not reuse `nav-btn` — see docs/UI-STYLE.md
+ * on nav-btn being for view switching only.
+ */
+.settings-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.settings-tab {
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: var(--text-muted);
+    padding: 0.4rem 0.85rem;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.settings-tab:hover {
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.5);
+}
+
+.settings-tab.active {
+    background: rgba(59, 130, 246, 0.14);
+    border-color: var(--accent-blue);
+    color: #e2e8f0;
+}
+
+/*
+ * Privacy posture, rendered from /api/privacy/posture.
+ *
+ * The invariant is styled as the load-bearing sentence it is — it is the only
+ * part true in every configuration, so it must not read as one bullet among
+ * several. The points below it change with configuration and are ordinary body
+ * text.
+ */
+.privacy-detail {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.privacy-invariant {
+    margin: 0 0 0.5rem 0;
+    color: #e2e8f0;
+    font-size: var(--text-md);
+    line-height: 1.5;
+}
+
+.privacy-points {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+}
+
+.privacy-points li {
+    margin-bottom: 0.3rem;
+}
+
+.config-item-value code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--accent-blue);
+    background: rgba(0, 0, 0, 0.3);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+}
+
+.conv-section-label {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+    padding: 0.5rem 0.75rem 0.25rem;
+    font-family: var(--font-mono);
+}
+
+/* Glassmorphism Modals & Form Styling */
+.cairn-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(9, 13, 22, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    animation: cairnFadeIn 0.2s ease-out;
+}
+
+@keyframes cairnFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.cairn-modal-container {
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    box-shadow:
+        0 20px 40px rgba(0, 0, 0, 0.6),
+        0 0 20px rgba(56, 189, 248, 0.15);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 580px;
+    padding: 1.5rem 1.75rem;
+    color: #f8fafc;
+}
+
+.cairn-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cairn-modal-close {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    font-size: var(--text-2xl);
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.15s;
+}
+
+.cairn-modal-close:hover {
+    color: #f8fafc;
+}
+
+.cairn-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.cairn-form-group label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: #94a3b8;
+}
+
+.cairn-form-row {
+    display: flex;
+    gap: 1rem;
+}
+
+.cairn-input,
+.cairn-select {
+    width: 100%;
+    background: rgba(30, 41, 59, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    padding: 0.6rem 0.85rem;
+    color: #f8fafc;
+    font-family: var(--font-sans);
+    font-size: var(--text-md);
+    outline: none;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+}
+
+.cairn-input:focus,
+.cairn-select:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.cairn-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cairn-btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    border: none;
+    color: #ffffff;
+    border-radius: 8px;
+    padding: 0.55rem 1.2rem;
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition:
+        transform 0.1s,
+        filter 0.2s;
+}
+
+.cairn-btn-primary:hover {
+    filter: brightness(1.1);
+    transform: translateY(-1px);
+}
+
+.cairn-btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 0.55rem 1.2rem;
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: background 0.2s;
+}
+
+.cairn-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+}
+
+.cairn-btn-danger {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #f87171;
+    border-radius: 8px;
+    padding: 0.4rem 0.8rem;
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.cairn-btn-danger:hover {
+    background: rgba(239, 68, 68, 0.3);
+}
+
+/* ── Loaded Models: remove ─────────────────────────────────────────────────
+ * These shipped as `<button ...></button>` — literally empty. UI-STYLE.md
+ * already warns about exactly this ("an empty <button></button> has no size and
+ * no affordance"), and the audit trace modal had shipped the same defect. What
+ * rendered was a bare red pill with no glyph and no accessible name: a
+ * destructive control that looked like a rendering artefact.
+ *
+ * Now a Carbon trashCan on `currentColor`, so the icon takes the button's
+ * colour and the hover state moves both together. Styling moved out of the
+ * inline attribute so a template string is no longer the only place this
+ * control's appearance is defined.
+ */
+.model-delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--error, #ef4444);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.model-delete-btn:hover {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(239, 68, 68, 0.55);
+}
+
+/* Destructive and keyboard-reachable: the focus ring must be obvious, not the
+ * browser default that the dark background swallows. */
+.model-delete-btn:focus-visible {
+    outline: 2px solid var(--error, #ef4444);
+    outline-offset: 2px;
+}
+
+.model-delete-btn svg {
+    display: block;
+    pointer-events: none; /* clicks land on the button, never the glyph */
+}
+
+/* ── Fleet Roles ───────────────────────────────────────────────────────────
+ * Replaces "Loaded Models" + "Fleet Model Overrides", which were transposed
+ * views of one relation: model→roles and role→model. Showing both meant the
+ * mapping appeared twice and could disagree, and neither view was the one the
+ * operator acts on.
+ *
+ * Roles lead because a role is the unit of decision — it has exactly one model
+ * and one speed/accuracy preference. Models are inventory, and only the ones
+ * holding no role are actionable, because deleting an assigned model silently
+ * reassigns a pillar.
+ */
+.fleet-panel {
+    background: rgba(0, 0, 0, 0.2);
+    padding: 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.fleet-panel-title {
+    margin: 0 0 0.35rem 0;
+    font-size: var(--text-md);
+}
+
+.fleet-panel-desc {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin: 0 0 0.85rem 0;
+    line-height: 1.45;
+}
+
+/* ONE grid for the whole panel, and rows that participate in it via subgrid.
+ *
+ * The first attempt at this put `display: grid` on each ROW, which reads as a
+ * grid and is not one: seven independent grids, each sizing its own `auto` and
+ * `minmax(…, auto)` tracks to its own content. ATLAS's capability column reads
+ * "Fallback - not benchmarked" where every other row reads "Native - 0.8 t/s",
+ * so ATLAS's last track was far wider, the flexible tracks left of it absorbed
+ * the difference, and that one row's select, slider and labels all sat inboard
+ * of the other six. The columns cannot align down the panel unless they are
+ * measured once, across all seven rows — which is what subgrid does.
+ *
+ * A row still needs to be an element (it carries the separator border and
+ * `data-role`), so `display: contents` is not an option here. */
+.fleet-role-grid {
+    display: grid;
+    grid-template-columns:
+        minmax(170px, 1.1fr) /* role name and description */
+        minmax(150px, 0.9fr) /* host select (ADR-0022) */
+        minmax(170px, 1fr) /* model select */
+        max-content; /* resolved-model capability */
+    column-gap: 0.85rem;
+}
+
+/* The two selects need a caption or "Host" / "Model" reads as one more pair of
+ * unlabelled dropdowns — exactly the ambiguity merging the two panels into one
+ * row was meant to remove. Subgrid again, for the same reason a row is: the
+ * caption has to land in the same two tracks the rows below measure. */
+.fleet-role-header {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+.fleet-role-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 0.45rem 0;
+}
+
+.fleet-role-row + .fleet-role-row {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+/* The one row-spanning fact a pillar's OWN identity carries — currently only
+ * CAIRN, which cannot leave this machine (ADR-0010 §1). Full-width rather than
+ * a fifth column for the reason `.fleet-role-status` already states: the
+ * subgrid measures four tracks, and the sentence needs more room than any one
+ * of them has. Empty and collapsed for every other pillar. */
+.fleet-role-pin-note {
+    grid-column: 1 / -1;
+    font-size: var(--text-2xs);
+    line-height: 1.3;
+    color: var(--accent-blue);
+}
+.fleet-role-pin-note:empty {
+    display: none;
+}
+
+.fleet-role-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fleet-role-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    font-weight: var(--weight-semibold);
+    color: var(--text-main, #f5f5f5);
+}
+
+.fleet-role-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+/* The role's job, so the panel is readable without knowing the pillar names. */
+.fleet-role-desc {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    line-height: 1.3;
+}
+
+/* §60.5: the shared default may be unreachable right now, and until this
+ * existed the only way to learn that was to attempt a generation and read the
+ * per-turn disclosure in the decision record. Coloured like
+ * `.inference-endpoint-status.offline` — a currently-true fact about a host
+ * being down, not a boundary classification like `.inference-posture`, so it
+ * borrows the "offline" red rather than the "third-party" gold. */
+.fleet-default-warning {
+    margin-bottom: 0.85rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: 8px;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--accent-red);
+    background: color-mix(in srgb, var(--accent-red) 8%, var(--panel-bg));
+    border: 1px solid color-mix(in srgb, var(--accent-red) 35%, var(--border-color));
+}
+.fleet-default-warning:empty {
+    display: none;
+}
+
+.fleet-role-select {
+    background: var(--input-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 0.3rem 0.45rem;
+    border-radius: 4px;
+    font-size: var(--text-xs);
+    width: 100%;
+    min-width: 0; /* grid items default to min-content and refuse to shrink */
+}
+
+.fleet-role-select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* §60.4: the host column now holds two controls, not one — a device picker
+ * that only ever names a concrete host, and this checkbox deciding whether it
+ * is consulted at all. Stacked rather than side by side: the column is
+ * `minmax(150px, 0.9fr)`, too narrow for a label and a select on one line
+ * without truncating one of them. */
+.fleet-role-host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.fleet-role-follow {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.fleet-role-follow input[type='checkbox'] {
+    margin: 0;
+    accent-color: var(--accent-blue);
+}
+
+/* The outcome of pinning this role, said next to the control that did it.
+ *
+ * Spans the whole row rather than taking a fourth column: the row is a subgrid
+ * of three, so a fourth child would land in column one and shove the layout
+ * about. On its own line the message can be a sentence, which matters because
+ * the server's refusal reasons are sentences.
+ *
+ * Colour is set inline by the handler — green for applied, red for refused —
+ * because it carries the outcome and must not be inferable from the layout
+ * alone. */
+.fleet-role-status {
+    grid-column: 1 / -1;
+    font-size: var(--text-2xs);
+    line-height: 1.3;
+    padding-top: 0.25rem;
+}
+.fleet-role-status:empty {
+    display: none;
+}
+
+/* Tool calling and benchmark for the RESOLVED model — the two columns the old
+ * table carried, kept so the merge loses no information. */
+.fleet-role-caps {
+    font-size: var(--text-2xs);
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* ── Language sandboxes (ADR-0013) ────────────────────────────────────────────
+ * Reuses .fleet-role-grid / .fleet-role-row so the two panels line their columns
+ * up the same way. Only the parts that differ are defined here. */
+
+.lang-row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding: 0.45rem 0;
+}
+
+.lang-row + .lang-row {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+/* Execution and syntax are separate badges on purpose. One combined "ready"
+ * light would have to be wrong about one of them, and it would be wrong in the
+ * direction that over-promises. */
+.lang-badge {
+    font-size: var(--text-2xs);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+}
+
+.lang-badge-ready {
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.35);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.lang-badge-warn {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.lang-badge-none {
+    color: var(--text-muted);
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.lang-source {
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.lang-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    flex-wrap: wrap;
+}
+
+/* A refused manifest must not look like an absent one. */
+.lang-integrity {
+    font-size: var(--text-xs);
+    line-height: 1.45;
+    padding: 0.55rem 0.7rem;
+    border-radius: 6px;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.08);
+    color: #fca5a5;
+}
+
+.lang-integrity:empty {
+    display: none;
+}
+
+#language-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(6px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+}
+
+#language-overlay.active {
+    display: flex;
+}
+
+#language-modal {
+    background: linear-gradient(135deg, #0f1628 0%, #1a2340 100%);
+    border: 1px solid rgba(99, 179, 255, 0.35);
+    border-radius: 16px;
+    padding: 1.75rem;
+    width: 560px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow:
+        0 0 60px rgba(99, 179, 255, 0.15),
+        0 25px 50px rgba(0, 0, 0, 0.5);
+}
+
+.lang-form {
+    display: grid;
+    grid-template-columns: 190px 1fr;
+    gap: 0.5rem 0.75rem;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+.lang-form label {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+}
+
+.lang-hint {
+    font-size: var(--text-2xs);
+    opacity: 0.75;
+}
+
+.lang-form input,
+.lang-form textarea {
+    background: var(--input-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.35rem 0.5rem;
+    font-size: var(--text-sm);
+    font-family: var(--font-mono);
+    width: 100%;
+    min-width: 0;
+}
+
+.lang-why-markers {
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--text-muted);
+    border-left: 2px solid rgba(99, 179, 255, 0.35);
+    padding-left: 0.7rem;
+    margin: 0.5rem 0 1rem 0;
+}
+
+/* Every reason the server gave, not just the first — an operator filling in a
+ * form should be told everything that is wrong in one pass. */
+.lang-errors {
+    font-size: var(--text-xs);
+    color: #fca5a5;
+    line-height: 1.5;
+}
+
+.lang-errors:empty {
+    display: none;
+}
+
+.lang-errors ul {
+    margin: 0.25rem 0 0 1rem;
+    padding: 0;
+}
+
+/* ── Published price proposals ─────────────────────────────────────────────── */
+
+.price-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.55rem 0;
+}
+
+.price-row + .price-row {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+.price-model {
+    font-size: var(--text-sm);
+    color: var(--text-main, #f5f5f5);
+}
+
+.price-meta {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+}
+
+.price-figures {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    align-items: flex-end;
+    white-space: nowrap;
+}
+
+/* An uncertain model binding is the one thing here that can attach a real price
+ * to the wrong model, so it is not a tooltip. */
+.price-warn {
+    font-size: var(--text-2xs);
+    color: #fbbf24;
+    margin-top: 0.2rem;
+    line-height: 1.4;
+}
+
+.active-model-box {
+    background: var(--bg-card, rgba(255, 255, 255, 0.03));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.active-model-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.active-model-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.active-model-alert {
+    margin-top: 0.4rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    border-radius: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.price-search-bar {
+    margin-bottom: 0.85rem;
+}
+
+.price-search-field {
+    width: 100%;
+    background: var(--bg-input, rgba(15, 23, 42, 0.6));
+    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border-radius: 5px;
+    color: var(--text-main, #f8fafc);
+    padding: 0.5rem 0.75rem 0.5rem 2.2rem;
+    font-size: var(--text-sm);
+    font-family: inherit;
+    outline: none;
+    box-sizing: border-box;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+}
+
+.price-search-field:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+.budget-meters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+}
+
+.budget-progress-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.budget-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981 0%, #3b82f6 100%);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.budget-progress-fill.warn {
+    background: linear-gradient(90deg, #f59e0b 0%, #ef4444 100%);
+}
+
+.budget-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.price-search-count {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+}
+
+.fleet-inventory {
+    display: flex;
+    flex-direction: column;
+}
+
+.fleet-inventory-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto 32px;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+}
+
+.fleet-inventory-row + .fleet-inventory-row {
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.06));
+}
+
+.fleet-inventory-name {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+}
+
+.fleet-inventory-tools,
+.fleet-inventory-speed {
+    font-size: var(--text-xs);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+}
+
+.fleet-inventory-tools {
+    color: var(--text-muted);
+}
+
+/* "Nothing here" is a real state and a good one — every model is in use. It
+ * should read as a statement, not as a panel that failed to load. */
+.fleet-inventory-empty {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    padding: 0.35rem 0;
+}
+
+@media (max-width: 900px) {
+    /* Narrow: the row wraps onto its own grid. The caption row assumes the
+     * four-track desktop layout it captions, so it is dropped here rather than
+     * squeezed — each select's aria-label carries the same information. */
+    .fleet-role-grid {
+        grid-template-columns: 1fr;
+    }
+    .fleet-role-header {
+        display: none;
+    }
+    .fleet-role-row {
+        grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr);
+        column-gap: 0.55rem;
+        row-gap: 0.3rem;
+    }
+    /* Full width on its own line, above the host/model pair — a two-line
+     * name-plus-description block sitting beside a single select reads as
+     * mismatched at this width. */
+    .fleet-role-name {
+        grid-column: 1 / -1;
+    }
+    .fleet-role-caps {
+        grid-column: 1 / -1;
+        text-align: left;
+    }
+}
+
+/* ── Where inference runs (ADR-0022) ─────────────────────────────────────────
+   Reuses the fleet panel's tokens rather than introducing a second visual
+   language for the same kind of control. The one new idea is the status dot,
+   because "is this host there" is the question the panel exists to answer and
+   it must be readable before any text is. */
+
+.inference-posture {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: var(--text-md);
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-color);
+}
+
+.inference-posture.is-local {
+    background: var(--panel-bg);
+    color: var(--text-muted);
+}
+
+/* Not an alarm — an accelerator on your own network is a first-class deployment,
+   not a fault. Distinguished only so the operator can tell at a glance that
+   reasoning is not on this box. */
+.inference-posture.is-private {
+    background: color-mix(in srgb, var(--accent-blue) 8%, var(--panel-bg));
+    border-color: color-mix(in srgb, var(--accent-blue) 35%, var(--border-color));
+    color: var(--text-main);
+}
+
+.inference-endpoints {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+
+.inference-endpoint {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    background: var(--panel-bg);
+}
+
+.inference-endpoint.is-default {
+    border-color: color-mix(in srgb, var(--accent-blue) 45%, var(--border-color));
+}
+
+.inference-endpoint-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.inference-endpoint-name {
+    font-weight: var(--weight-medium);
+    color: var(--text-main);
+}
+
+.inference-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--text-muted);
+}
+
+.inference-dot.online {
+    background: var(--accent-green);
+}
+
+.inference-dot.offline {
+    background: var(--accent-red);
+}
+
+.inference-boundary {
+    font-size: var(--text-sm);
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+}
+
+.inference-boundary.lan {
+    color: var(--accent-blue);
+    border-color: color-mix(in srgb, var(--accent-blue) 40%, var(--border-color));
+}
+
+.inference-boundary.cloud {
+    color: var(--accent-gold);
+    border-color: color-mix(in srgb, var(--accent-gold) 40%, var(--border-color));
+}
+
+.inference-default-tag {
+    font-size: var(--text-sm);
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-wide);
+}
+
+/* The address is machine output and is set in the mono face for the reason
+   UI-STYLE gives: authored prose and measured values must not look alike. */
+.inference-endpoint-url,
+.inference-models {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+    word-break: break-all;
+}
+
+.inference-endpoint-status {
+    font-size: var(--text-sm);
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+}
+
+.inference-endpoint-status.online {
+    color: var(--accent-green);
+}
+
+.inference-endpoint-status.offline {
+    color: var(--accent-red);
+}
+
+.inference-endpoint-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.inference-add {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.inference-input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-color);
+    color: var(--text-main);
+    font-size: var(--text-md);
+}
+
+.inference-rejected {
+    margin-top: 0.9rem;
+}
+
+.inference-rejected-title {
+    color: var(--accent-gold);
+    font-size: var(--text-md);
+    margin-bottom: 0.35rem;
+}
+
+.inference-rejected-item {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    padding: 0.15rem 0;
+}
+
+/* A third-party inference host IS a different disclosure, and is coloured like
+   one. Someone else's hosted GPU and an accelerator in your own rack must not
+   look alike. */
+.inference-posture.is-thirdparty {
+    background: color-mix(in srgb, var(--accent-gold) 10%, var(--panel-bg));
+    border-color: color-mix(in srgb, var(--accent-gold) 40%, var(--border-color));
+    color: var(--text-main);
+}
+
+/* Discovery and candidate verification (ADR-0022 §7) */
+.inference-verify {
+    margin-top: 0.5rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.inference-verify.ok {
+    color: var(--accent-green);
+}
+
+.inference-verify.bad {
+    color: var(--accent-red);
+}
+
+.inference-discover {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+}
+
+.inference-discover-note {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    flex: 1 1 16rem;
+}
+
+.inference-found {
+    margin-top: 0.6rem;
+}
+
+.inference-found-title {
+    font-size: var(--text-md);
+    color: var(--text-main);
+    margin-bottom: 0.4rem;
+}
+
+.inference-found-empty {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+}
+
+.inference-found-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.inference-found-url {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-main);
+}
+
+.inference-found-models {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    flex: 1 1 10rem;
+}

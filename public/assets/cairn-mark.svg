@@ -1,0 +1,99 @@
+<!--
+  CAIRN — the mark alone, with no wordmark.
+
+  The standalone symbol: four stacked stones, no text. Use it wherever the name
+  is already present or where there is no room for it — the sidebar, the app
+  icon, the favicon, a loading state.
+
+  ── WHY IT IS TRANSPARENT ──────────────────────────────────────────────────
+  No background plate, so it sits on the product's dark surfaces without a
+  visible box around it. The stones are pale on their left faces, so this file
+  is NOT safe on a light background — `cairn-icon.svg` carries the navy plate
+  for that case, and it is the one the app icon is built from.
+
+  ── HOW A STONE IS BUILT ───────────────────────────────────────────────────
+  Three layers, and each earns its place at 16px:
+
+    1. a shadow ellipse, offset down, giving the stone above something to sit on
+    2. the body, on a gradient running pale (left face) to deep blue (right face)
+    3. a highlight arc along the top-left, which is what stops the stack reading
+       as flat discs
+
+  Coordinates are on a 512 grid so every icon size divides cleanly.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="CAIRN">
+  <title>CAIRN</title>
+  <defs>
+    <!--
+      One gradient per stone. A single shared gradient spans the whole bounding
+      box, so the top stone would take only the pale end of it and the stack
+      would read as one object rather than as four.
+
+      The midpoint is pushed past centre on every stone so the pale face
+      dominates and the blue reads as the lit edge, which is the balance in the
+      reference rather than a even left-to-right blend.
+    -->
+    <linearGradient id="cm-s1" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e4ecff"/>
+      <stop offset="0.55" stop-color="#a9c8fb"/>
+      <stop offset="1" stop-color="#3f8bf7"/>
+    </linearGradient>
+    <linearGradient id="cm-s2" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#bcd7fc"/>
+      <stop offset="0.45" stop-color="#5a9af5"/>
+      <stop offset="1" stop-color="#1d5fe0"/>
+    </linearGradient>
+    <linearGradient id="cm-s3" x1="0.05" y1="0.1" x2="0.95" y2="0.8">
+      <stop offset="0" stop-color="#e8eefc"/>
+      <stop offset="0.38" stop-color="#9dbdf8"/>
+      <stop offset="1" stop-color="#1b4fd6"/>
+    </linearGradient>
+    <linearGradient id="cm-s4" x1="0.05" y1="0.1" x2="0.95" y2="0.85">
+      <stop offset="0" stop-color="#eef2fd"/>
+      <stop offset="0.36" stop-color="#c3d4fa"/>
+      <stop offset="0.72" stop-color="#3f6ce6"/>
+      <stop offset="1" stop-color="#1b3ea8"/>
+    </linearGradient>
+
+    <!-- The underside of each stone, and the contact shadow for the one above. -->
+    <linearGradient id="cm-shade" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#0a1226" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#0a1226" stop-opacity="0.20"/>
+    </linearGradient>
+
+    <!-- Top-left sheen. Kept low-contrast: at 16px a strong highlight becomes a
+         white speck and the stone loses its shape entirely. -->
+    <linearGradient id="cm-sheen" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Bottom stone. The widest and the deepest in colour; everything above sits
+       inside its silhouette so the stack reads as balanced. -->
+  <g transform="rotate(-3 256 400)">
+    <ellipse cx="256" cy="416" rx="186" ry="70" fill="url(#cm-shade)"/>
+    <ellipse cx="256" cy="404" rx="186" ry="70" fill="url(#cm-s4)"/>
+    <ellipse cx="188" cy="376" rx="92" ry="26" fill="url(#cm-sheen)"/>
+  </g>
+
+  <g transform="rotate(-6 248 292)">
+    <ellipse cx="248" cy="304" rx="146" ry="58" fill="url(#cm-shade)"/>
+    <ellipse cx="248" cy="294" rx="146" ry="58" fill="url(#cm-s3)"/>
+    <ellipse cx="196" cy="272" rx="74" ry="21" fill="url(#cm-sheen)"/>
+  </g>
+
+  <g transform="rotate(-10 270 200)">
+    <ellipse cx="270" cy="211" rx="102" ry="45" fill="url(#cm-shade)"/>
+    <ellipse cx="270" cy="202" rx="102" ry="45" fill="url(#cm-s2)"/>
+    <ellipse cx="242" cy="184" rx="60" ry="18" fill="url(#cm-sheen)"/>
+  </g>
+
+  <!-- Top stone: smallest, palest, tilted most. The tilt is what makes the
+       stack read as a balanced cairn rather than as a stack of discs. -->
+  <g transform="rotate(-17 244 128)">
+    <ellipse cx="244" cy="138" rx="78" ry="36" fill="url(#cm-shade)"/>
+    <ellipse cx="244" cy="130" rx="78" ry="36" fill="url(#cm-s1)"/>
+    <ellipse cx="224" cy="115" rx="46" ry="15" fill="url(#cm-sheen)"/>
+  </g>
+</svg>

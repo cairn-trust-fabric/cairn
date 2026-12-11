@@ -1,0 +1,66 @@
+# Builds the Linux DESKTOP packages (AppImage, deb) for CAIRN.
+#
+# ── WHY THIS EXISTS RATHER THAN `npm run build:linux` ────────────────────────
+# `docs/ROADMAP-V3.md` R5b described this item as "AppImage/deb via the existing
+# electron-builder target", which reads like a one-line job. It is not, on this
+# machine. Run on Windows, the target gets as far as `dist/linux-unpacked` and
+# then dies:
+#
+#     symlink usr\share\icons\hicolor\512x512\apps\cairn-trust-fabric.png
+#     ...\dist\__appImage-x64\cairn-trust-fabric.png:
+#     A required privilege is not held by the client.
+#
+# AppImage lays out a Linux icon theme, which needs SYMLINKS, and Windows will not
+# create one without elevation or Developer Mode. Both are changes to the
+# developer's machine rather than to this project, and neither belongs in a build
+# script.
+#
+# So the Linux packages are built on Linux, in a container, the same way the
+# headless image is (docs/DEPLOY-CONTAINER.md). Driven by
+# `scripts/build-linux.mjs` -- `npm run build:linux:docker`.
+#
+# ── WHY IT COPIES INSTEAD OF MOUNTING THE REPO ───────────────────────────────
+# A bind mount would put a LINUX `npm ci` on top of the host's `node_modules`,
+# replacing the win32 native builds with linux-x64 ones and quietly breaking the
+# developer's own environment. `active-win` alone would do it. Copying costs a
+# rebuild and cannot reach back out.
+#
+# It uses `build/Dockerfile.linux.dockerignore` rather than the root
+# `.dockerignore`, because the root one excludes `build/` and `tests/` -- correct
+# for a runtime image, wrong for a build that needs `build/` as its
+# `buildResources` directory.
+
+FROM node:24
+
+WORKDIR /app
+
+# python3/make/g++  native modules with no linux-x64 prebuild (active-win)
+# fakeroot, dpkg     required by electron-builder's deb target
+# rsync              used by app-builder when staging the AppImage tree
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    make \
+    g++ \
+    fakeroot \
+    dpkg \
+    rsync \
+    && rm -rf /var/lib/apt/lists/*
+
+# Same reasoning as the runtime image: puppeteer is a production dependency whose
+# install script downloads a browser, and this build has no use for one.
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+
+# The whole tree before `npm ci`, deliberately. package.json's `postinstall` runs
+# `node scripts/patch-nsis-crash.js`, so an install against a context holding only
+# package*.json dies with MODULE_NOT_FOUND -- the third failure of the headless
+# build, and there is no layer-caching argument strong enough to re-earn it here.
+COPY . .
+
+# devDependencies included: electron-builder IS a devDependency.
+RUN npm ci
+
+# `--linux` only. The host has already run the version, style and language gates,
+# and re-running them here would check the copy rather than the tree.
+RUN npx electron-builder --linux
+
+# Artefacts are collected by scripts/build-linux.mjs with `docker cp`.

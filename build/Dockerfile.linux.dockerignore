@@ -1,0 +1,32 @@
+# Build context for build/Dockerfile.linux.
+#
+# BuildKit prefers `<dockerfile>.dockerignore` over the root `.dockerignore`, and
+# that is why this file exists: the root one excludes `build/` and `dist/`, which
+# is right for the runtime image and wrong here. electron-builder needs `build/`
+# as its `buildResources` directory -- the icons live there.
+#
+# The SECRETS list below must stay in step with the root `.dockerignore`. This is
+# still an image, it still gets `COPY . .`, and a build image is no safer a place
+# for the licence issuer's private key than a runtime one.
+# `tests/docker_build_context.test.js` checks both files.
+
+# ── Never, in any image ──────────────────────────────────────────────────────
+ISSUER-PRIVATE-KEY.pem
+**/ISSUER-PRIVATE-KEY.pem
+*.private.pem
+config/key_backups
+timetrial-licence.json
+vault
+data
+
+# ── Not build inputs ─────────────────────────────────────────────────────────
+node_modules
+dist
+.git
+coverage
+scratch
+danger_test
+*.log
+.env
+.env.local
+.env.*
