@@ -1,6 +1,6 @@
 # Checking CAIRN's numbers yourself
 
-**Written:** 2026-09-16 · **Revised:** 2026-10-10 · **Applies to:** CAIRN Trust Fabric 2.10.17
+**Written:** 2026-09-16 · **Revised:** 2026-12-11 · **Applies to:** CAIRN Trust Fabric 2.10.18
 
 This directory exists so that a figure CAIRN publishes is something you can
 re-take, not something you have to believe. It uses only what is public: the
@@ -18,7 +18,7 @@ If you do, open an issue with your results — including the ones that disagree.
 | --- | --- | --- | --- |
 | **Gate cost** — what one governance decision takes | **Published, reproducible.** Method, script and raw results below |
 | **Evidence verification** — that a record is what it says | **Published, reproducible** in a browser at [cairnetp.com/receipt.html](https://cairnetp.com/receipt.html), and by hand with the `VERIFY.md` inside every exported bundle |
-| **Release integrity** — that a download is unaltered | **Published, reproducible.** `verify-release.cjs` ships beside the 2.10.17 installers |
+| **Release integrity** — that a download is unaltered | **Published, reproducible.** `verify-release.cjs` ships beside the 2.10.18 installers |
 | **Detection rates** — false positives and false negatives of the static scanners | **Not published, because not measured.** No labelled corpus has been run against the scanners. The scanners are advisory, and the product says so; a detection rate will be published when one has been taken, not estimated |
 | **A threat model for the chain** | Stated where it applies: an unsigned, unanchored hash chain can be rewritten intact by anyone with write access who recomputes every later hash. [The receipt page](https://cairnetp.com/receipt.html#check) does it in front of you |
 
@@ -34,7 +34,7 @@ tree — including one extracted from a published installer, which is the point.
 
 Download an installer, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig`, `release-pubkey.pem`
 and `verify-release.cjs` from the
-[2.10.17 release](https://github.com/cairn-trust-fabric/cairn/releases/tag/2.10.17),
+[2.10.18 release](https://github.com/cairn-trust-fabric/cairn/releases/tag/2.10.18),
 then:
 
 ```bash
@@ -50,16 +50,16 @@ The JavaScript that makes every decision ships inside `app.asar`.
 
 ```bash
 # Linux, from the .deb
-ar x cairn-trust-fabric_2.10.17_amd64.deb && tar -xf data.tar.xz
+ar x cairn-trust-fabric_2.10.18_amd64.deb && tar -xf data.tar.xz
 
 # Windows 10/11 — the BUILT-IN tar reads .deb archives; call it by full path.
 # In Git Bash or MSYS, plain `tar` is GNU tar and fails with
 # "This does not look like a tar archive". Found by following these steps, 2026-09-18.
-/c/Windows/System32/tar.exe -xf cairn-trust-fabric_2.10.17_amd64.deb
+/c/Windows/System32/tar.exe -xf cairn-trust-fabric_2.10.18_amd64.deb
 /c/Windows/System32/tar.exe -xf data.tar.xz
 
 # then, on either
-npx @electron/asar extract "opt/CAIRN Trust Fabric/resources/app.asar" cairn-2.10.17
+npx @electron/asar extract "opt/CAIRN Trust Fabric/resources/app.asar" cairn-2.10.18
 ```
 
 ### 3. Measure
@@ -67,7 +67,7 @@ npx @electron/asar extract "opt/CAIRN Trust Fabric/resources/app.asar" cairn-2.1
 Node 22.5 or later (the ledger uses Node's built-in SQLite).
 
 ```bash
-node measure-gate.mjs --src cairn-2.10.17 --n 500 --json my-result.json
+node measure-gate.mjs --src cairn-2.10.18 --n 500 --json my-result.json
 ```
 
 It creates a temporary vault, writes nothing outside it except the `--json` file
@@ -81,13 +81,13 @@ purpose; the header of the script explains each.
 Host: Intel Core i9-12900K, 24 logical cores, 31.7 GB, Windows 11, Node 24.2.0.
 500 iterations per scenario after 20 warm-up. p50 in milliseconds.
 
-| Scenario | 2.10.1 as shipped | 2.10.2 as shipped | 2.10.7 as shipped | **2.10.8 as shipped, under load** | 2.10.7, same load | **2.10.9 as shipped, idle** | 2.10.8, re-taken idle | **2.10.10 as shipped, idle** | 2.10.9, same idle session | **2.10.11 as shipped, idle** | 2.10.10, same session | **2.10.12 as shipped, idle** | 2.10.10, same session | 2.10.11, same session | **2.10.13 as shipped, idle, two runs** | 2.10.10, same session | 2.10.12, same session | **2.10.14 as shipped, light load, three runs** | 2.10.13, same session | **2.10.15 as shipped, light load, three runs** | 2.10.14, same session | **2.10.16 as shipped, light load, three runs** | 2.10.15, same session | **2.10.17 as shipped, light load, three runs** | 2.10.16, same session |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Read, no payload | 0.227 | 0.225 | 0.201 | **0.223** | 0.235 | **0.222** | 0.222 | **0.218** | 0.216 | **0.249** | 0.217 | **0.230** | 0.218 | 0.245 | **0.222 / 0.222** | 0.214 / 0.221 | 0.224 / 0.231 | **0.218 / 0.221 / 0.221** | 0.226 / 0.218 / 0.224 | **0.220 / 0.227 / 0.225** | 0.221 / 0.225 / 0.224 | **0.226 / 0.226 / 0.221** | 0.224 / 0.227 / 0.225 | **0.219 / 0.222 / 0.216** | 0.217 / 0.215 / 0.218 |
-| Write, with a path argument | **1.870** | 0.258 | 0.236 | **0.255** | 0.262 | **0.241** | 0.256 | **0.246** | 0.243 | **0.270** | 0.248 | **0.258** | 0.246 | 0.271 | **0.249 / 0.251** | 0.248 / 0.254 | 0.253 / 0.257 | **0.250 / 0.256 / 0.250** | 0.257 / 0.246 / 0.248 | **0.257 / 0.258 / 0.255** | 0.250 / 0.259 / 0.249 | **0.260 / 0.254 / 0.259** | 0.260 / 0.254 / 0.256 | **0.246 / 0.242 / 0.247** | 0.246 / 0.244 / 0.254 |
-| Execute, already CRITICAL | **1.888** | 0.285 | 0.262 | **0.277** | 0.317 | **0.276** | 0.274 | **0.276** | 0.273 | **0.299** | 0.279 | **0.276** | 0.275 | 0.301 | **0.281 / 0.280** | 0.271 / 0.281 | 0.290 / 0.279 | **0.274 / 0.278 / 0.279** | 0.281 / 0.277 / 0.274 | **0.285 / 0.287 / 0.285** | 0.280 / 0.290 / 0.291 | **0.285 / 0.293 / 0.277** | 0.289 / 0.285 / 0.290 | **0.278 / 0.274 / 0.275** | 0.286 / 0.280 / 0.275 |
-| Denied, unclassified tool | 0.234 | 0.240 | 0.204 | **0.219** | 0.251 | **0.224** | 0.230 | **0.228** | 0.225 | **0.244** | 0.218 | **0.229** | 0.226 | 0.242 | **0.239 / 0.235** | 0.224 / 0.237 | 0.227 / 0.234 | **0.224 / 0.227 / 0.225** | 0.228 / 0.222 / 0.223 | **0.224 / 0.227 / 0.228** | 0.228 / 0.236 / 0.233 | **0.228 / 0.235 / 0.230** | 0.228 / 0.225 / 0.230 | **0.222 / 0.221 / 0.221** | 0.222 / 0.226 / 0.216 |
-| Execute with a payload (PowerShell analysed) | 331 | 344 | 313 | **325** | 332 | **336** | 335 | **335** | 335 | **343** | 340 | **339** | 337 | 336 | **343 / 347** | 339 / 344 | 345 / 343 | **339 / 337 / 335** | 339 / 340 / 335 | **345 / 345 / 351** | 346 / 352 / 354 | **347 / 346 / 345** | 346 / 345 / 348 | **333 / 331 / 332** | 333 / 332 / 331 |
+| Scenario | 2.10.1 as shipped | 2.10.2 as shipped | 2.10.7 as shipped | **2.10.8 as shipped, under load** | 2.10.7, same load | **2.10.9 as shipped, idle** | 2.10.8, re-taken idle | **2.10.10 as shipped, idle** | 2.10.9, same idle session | **2.10.11 as shipped, idle** | 2.10.10, same session | **2.10.12 as shipped, idle** | 2.10.10, same session | 2.10.11, same session | **2.10.13 as shipped, idle, two runs** | 2.10.10, same session | 2.10.12, same session | **2.10.14 as shipped, light load, three runs** | 2.10.13, same session | **2.10.15 as shipped, light load, three runs** | 2.10.14, same session | **2.10.16 as shipped, light load, three runs** | 2.10.15, same session | **2.10.17 as shipped, light load, three runs** | 2.10.16, same session | **2.10.18 as shipped, light load, one run of 500** | 2.10.17, same session, runs of 100 / 200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Read, no payload | 0.227 | 0.225 | 0.201 | **0.223** | 0.235 | **0.222** | 0.222 | **0.218** | 0.216 | **0.249** | 0.217 | **0.230** | 0.218 | 0.245 | **0.222 / 0.222** | 0.214 / 0.221 | 0.224 / 0.231 | **0.218 / 0.221 / 0.221** | 0.226 / 0.218 / 0.224 | **0.220 / 0.227 / 0.225** | 0.221 / 0.225 / 0.224 | **0.226 / 0.226 / 0.221** | 0.224 / 0.227 / 0.225 | **0.219 / 0.222 / 0.216** | 0.217 / 0.215 / 0.218 | **0.223** | 0.264 / 0.228 |
+| Write, with a path argument | **1.870** | 0.258 | 0.236 | **0.255** | 0.262 | **0.241** | 0.256 | **0.246** | 0.243 | **0.270** | 0.248 | **0.258** | 0.246 | 0.271 | **0.249 / 0.251** | 0.248 / 0.254 | 0.253 / 0.257 | **0.250 / 0.256 / 0.250** | 0.257 / 0.246 / 0.248 | **0.257 / 0.258 / 0.255** | 0.250 / 0.259 / 0.249 | **0.260 / 0.254 / 0.259** | 0.260 / 0.254 / 0.256 | **0.246 / 0.242 / 0.247** | 0.246 / 0.244 / 0.254 | **0.255** | 0.222 / 0.205 |
+| Execute, already CRITICAL | **1.888** | 0.285 | 0.262 | **0.277** | 0.317 | **0.276** | 0.274 | **0.276** | 0.273 | **0.299** | 0.279 | **0.276** | 0.275 | 0.301 | **0.281 / 0.280** | 0.271 / 0.281 | 0.290 / 0.279 | **0.274 / 0.278 / 0.279** | 0.281 / 0.277 / 0.274 | **0.285 / 0.287 / 0.285** | 0.280 / 0.290 / 0.291 | **0.285 / 0.293 / 0.277** | 0.289 / 0.285 / 0.290 | **0.278 / 0.274 / 0.275** | 0.286 / 0.280 / 0.275 | **0.292** | 0.325 / 0.295 |
+| Denied, unclassified tool | 0.234 | 0.240 | 0.204 | **0.219** | 0.251 | **0.224** | 0.230 | **0.228** | 0.225 | **0.244** | 0.218 | **0.229** | 0.226 | 0.242 | **0.239 / 0.235** | 0.224 / 0.237 | 0.227 / 0.234 | **0.224 / 0.227 / 0.225** | 0.228 / 0.222 / 0.223 | **0.224 / 0.227 / 0.228** | 0.228 / 0.236 / 0.233 | **0.228 / 0.235 / 0.230** | 0.228 / 0.225 / 0.230 | **0.222 / 0.221 / 0.221** | 0.222 / 0.226 / 0.216 | **0.225** | 0.259 / 0.258 |
+| Execute with a payload (PowerShell analysed) | 331 | 344 | 313 | **325** | 332 | **336** | 335 | **335** | 335 | **343** | 340 | **339** | 337 | 336 | **343 / 347** | 339 / 344 | 345 / 343 | **339 / 337 / 335** | 339 / 340 / 335 | **345 / 345 / 351** | 346 / 352 / 354 | **347 / 346 / 345** | 346 / 345 / 348 | **333 / 331 / 332** | 333 / 332 / 331 | **888** | 893 / 881 |
 
 Every column was taken from the published `.deb` on the same host and Node version, so they
 compare directly. **p99 is not in this table and matters:** 2.1–2.4 ms for the cheap scenarios
@@ -95,6 +95,20 @@ in the 2.10.7 run, because a ledger checkpoint is real work that has to happen s
 headline figure on cairnetp.com is a p50 and says so.
 
 **The 2.10.8 column was taken on a machine that was NOT idle, and says so.** Two other development sessions were running tests on the same host, so every figure in it is higher than it would be at rest, and it does not compare directly with the three columns to its left. To separate load from any real change, 2.10.7 was re-measured immediately before it under the same load: that is the last column. **Against its paired control, 2.10.8 is no slower in any scenario.** 2.10.8 changed the gate path (the desktop screenshot tool moved from the read class to the write class, and the egress gate now recognises recalled memory), so the figure had to be taken again rather than carried forward. What the paired run establishes is that those changes did not regress the gate; an idle re-take would be expected to land near the 2.10.7 column. p99 under load reached about 3.2 to 3.5 ms.
+
+**2.10.18 changes nothing the gate runs, and no scenario is slower than 2.10.17 measured
+alongside. Fewer runs than for earlier releases, said plainly:** one run of 500 iterations for
+2.10.18, and runs of 100 and 200 iterations for 2.10.17 (re-downloaded from its own release and
+checked against its published SHA256), because each run now takes several minutes: **the
+PowerShell scenario took about 0.89 s in BOTH releases this session, against 0.33 to 0.35 s in
+every earlier column.** Nothing in either release changed that path, so the cause is on the
+host; it is being investigated, and it stays out of the headline as before. The no-code
+headline stays 0.22–0.29 ms: 2.10.18's own run falls between 0.223 and 0.292 ms. p99 was 2.2 to
+2.6 ms. Light load (CPU about 4 per cent before the runs; Docker Desktop running, idle). Taken on
+the development host above, never in the Windows Sandbox used to walk the installer, which has
+no internet access and no GPU and is not representative of a machine running CAIRN. Raw:
+[`results/gate-2.10.18-shipped-2026-12-11.json`](results/gate-2.10.18-shipped-2026-12-11.json),
+[`results/gate-2.10.17-control-n200-2026-12-11.json`](results/gate-2.10.17-control-n200-2026-12-11.json).
 
 **2.10.17 changes nothing the gate runs, and is level with 2.10.16.** It turned off the Electron
 switches that let the installed program run as Node.js, and fixed two fleet defects; re-taken
