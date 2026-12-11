@@ -3,18 +3,19 @@
 > **For:** IT administrators, security engineers and operators installing CAIRN
 > Trust Fabric on a Windows workstation or server.
 >
-> **Corrected 2026-09-05.** This document previously told you to clone
-> `cyarwood80/CAIRN` and build the installer yourself. **That repository is
-> private**, so the instructions could not be followed by the people they were
-> addressed to — and the launch step named the **2.0.0** installer, a release
-> withdrawn in the archive purge and no longer downloadable. Both are fixed below.
+> **Corrected 2026-09-05.** This document previously told you to clone the
+> maintainers' working repository and build the installer yourself. That
+> repository was private, so the instructions could not be followed by the people
+> they were addressed to — and the launch step named the **2.0.0** installer, a
+> release withdrawn in the archive purge and no longer downloadable. Both are
+> fixed below. **Since 2026-12-11 the source is public**, under Apache 2.0, at
+> `cairn-trust-fabric/cairn`.
 >
 > The old filename is described rather than written out, because
 > `scripts/enforcement/user-docs-lint.mjs` checks that every installer named in
 > these documents can actually be obtained, and a reader who copied it would be
 > sent looking for a file that is deliberately gone.
-> The build-from-source path is kept, in §6, correctly labelled as being for
-> people who have source access.
+> The build-from-source path is in §6.
 
 ---
 
@@ -129,15 +130,17 @@ expiry — which is everything you have recorded.
 
 ---
 
-## 6. Building from source *(only with source access)*
+## 6. Building from source
 
-**This section is for people who have the private source repository.** It is not
-the installation path and it is not needed to deploy CAIRN.
+The source is published under Apache 2.0 at
+[github.com/cairn-trust-fabric/cairn](https://github.com/cairn-trust-fabric/cairn).
+This is not the installation path and it is not needed to deploy CAIRN. An
+installer you build yourself is unsigned and records the commit it came from.
 
 ```powershell
-git clone <the private source repository> CAIRN-Trust-Fabric
+git clone https://github.com/cairn-trust-fabric/cairn.git CAIRN-Trust-Fabric
 cd CAIRN-Trust-Fabric
-npm install
+npm ci
 npm test
 npm run build:win            # empties dist/, then builds the Windows installer
 npm run build:linux:docker   # adds the AppImage and .deb

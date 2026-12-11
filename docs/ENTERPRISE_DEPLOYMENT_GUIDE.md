@@ -84,7 +84,7 @@ documented it as the Intune/GPO channel. Two facts about it were never checked:
 Documenting a deployment channel is not the same as having one, and a silent
 domain-wide rollout is the worst possible place to discover the difference. The
 MSI returns when a clean-machine install has actually been performed and it has
-its own install directory — `docs/ROADMAP-V3.md` R1b — and
+its own install directory, and
 `tests/installer_targets.test.js` fails the build if it reappears without one.
 
 Until then the per-machine NSIS installer is the deployment artefact. It supports
