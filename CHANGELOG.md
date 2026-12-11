@@ -6,6 +6,74 @@ Versions are set only by `node scripts/version.js`, which is the single source o
 `package.json`, `src/version.js` and the installer names. `npm run build` refuses
 to package a version that has no section here — see `scripts/check-version.js`.
 
+## [2.10.18] - 2026-12-11
+
+**A security release. MCP server credentials were stored in plain text, and git run by CAIRN could be made to run a repository's own programs.**
+
+### Security
+
+**Credentials for MCP servers were kept in plain text, in every release up to and including 2.10.17.** Tokens entered for an MCP server in Settings, a GitHub access token for example, were written as plain text to `mcp_servers.json` in CAIRN's vault. Adding a server in Settings also copied CAIRN's whole environment into that file, so other credentials present when CAIRN started could be saved beside it.
+
+Credentials are now kept in CAIRN's encrypted secret store, the one that holds its other keys, and the file holds only a reference to each. An existing file is converted the first time 2.10.18 starts: each value is moved into the store, the copied environment is removed, and the file is rewritten with references only. If any value cannot be stored, the file is left as it was and nothing is converted. CAIRN's local service no longer returns credential values to the Settings page; it reports only whether each one is set.
+
+Copies of the old file made before you upgrade, such as backups, still contain whatever it held. If those copies may have been seen by anyone else, replace any token that was in it.
+
+**Each MCP server was started with CAIRN's whole environment.** Every server CAIRN started could read every credential in the environment CAIRN was started with. A server now receives the ordinary system settings it needs to run, plus its own credentials, and nothing else.
+
+**git commands could be made to run programs from the repository they acted on.** A repository can name programs for git to run during ordinary commands: hooks, a file-system monitor and an SSH command. Cloning or working in an untrusted repository through CAIRN could therefore run code from it. Every git command CAIRN or an agent runs now has these turned off, and git's `ext::` transport, which runs a program, is refused. The approval prompt for a command that runs git says so.
+
+**Not covered:** a repository's content filters and diff programs, and git credential helpers, can still run. git older than 2.31 does not accept the settings that turn these off, so on it none of this applies. Treat a repository you do not trust as untrusted code, as before.
+
+If you are on 2.10.17 or earlier, installing this release over it closes these.
+
+### Changed
+
+**Licences: Team and Partner editions.** Team is for a smaller organisation: everything in Developer, plus policy distribution across your machines and evidence export, with standard support. Partner is for IT providers running CAIRN for their clients: everything in Enterprise, plus the right to run it as a managed service. **The Professional edition is no longer sold;** existing Professional licences keep every entitlement they had and continue to work.
+
+### Known
+
+**An MCP server can miss its 15-second start window when several start together.** On the developer's desktop, with three servers started at once through `npx`, one connected and two printed that they were running shortly after CAIRN had stopped waiting for them. Their tools are left out until the next restart. This is not caused by the reduced environment above: started alone, the same server was ready in 3.5 seconds with CAIRN's full environment and 3.7–4.0 seconds with the reduced one. A server's `timeoutMs` setting in `mcp_servers.json` lengthens its window.
+
+## [2.10.18] - 2026-12-11
+
+**A security release. MCP server credentials were stored in plain text, and git run by CAIRN could be made to run a repository's own programs.**
+
+### Security
+
+**Credentials for MCP servers were kept in plain text, in every release up to and including 2.10.17.** Tokens entered for an MCP server in Settings, a GitHub access token for example, were written as plain text to `mcp_servers.json` in CAIRN's vault. Adding a server in Settings also copied CAIRN's whole environment into that file, so other credentials present when CAIRN started could be saved beside it.
+
+Credentials are now kept in CAIRN's encrypted secret store, the one that holds its other keys, and the file holds only a reference to each. An existing file is converted the first time 2.10.18 starts: each value is moved into the store, the copied environment is removed, and the file is rewritten with references only. If any value cannot be stored, the file is left as it was and nothing is converted. CAIRN's local service no longer returns credential values to the Settings page; it reports only whether each one is set.
+
+Copies of the old file made before you upgrade, such as backups, still contain whatever it held. If those copies may have been seen by anyone else, replace any token that was in it.
+
+**Each MCP server was started with CAIRN's whole environment.** Every server CAIRN started could read every credential in the environment CAIRN was started with. A server now receives the ordinary system settings it needs to run, plus its own credentials, and nothing else.
+
+**git commands could be made to run programs from the repository they acted on.** A repository can name programs for git to run during ordinary commands: hooks, a file-system monitor and an SSH command. Cloning or working in an untrusted repository through CAIRN could therefore run code from it. Every git command CAIRN or an agent runs now has these turned off, and git's `ext::` transport, which runs a program, is refused. The approval prompt for a command that runs git says so.
+
+**Not covered:** a repository's content filters and diff programs, and git credential helpers, can still run. git older than 2.31 does not accept the settings that turn these off, so on it none of this applies. Treat a repository you do not trust as untrusted code, as before.
+
+If you are on 2.10.17 or earlier, installing this release over it closes these.
+
+### Changed
+
+**Licences: Team and Partner editions.** Team is for a smaller organisation: everything in Developer, plus policy distribution across your machines and evidence export, with standard support. Partner is for IT providers running CAIRN for their clients: everything in Enterprise, plus the right to run it as a managed service. **The Professional edition is no longer sold;** existing Professional licences keep every entitlement they had and continue to work.
+
+### Known
+
+**An MCP server can miss its 15-second start window when several start together.** On the developer's desktop, with three servers started at once through `npx`, one connected and two printed that they were running shortly after CAIRN had stopped waiting for them. Their tools are left out until the next restart. This is not caused by the reduced environment above: started alone, the same server was ready in 3.5 seconds with CAIRN's full environment and 3.7–4.0 seconds with the reduced one. A server's `timeoutMs` setting in `mcp_servers.json` lengthens its window.
+
+### How it was tested
+
+On the developer's own desktop, which has internet access and a graphics card: the Windows build started and served normally, reporting 2.10.18 at the commit it was built from, and connected a real MCP server. Running this release's code from source, a copy of the developer's vault holding a real GitHub access token in plain text was converted on start; the file then held no token and the GitHub MCP server started with it from the store. The Linux package was installed on a clean Debian system in a container: its Electron switches read back off, every library resolved, and it started and served.
+
+The installer and first-run setup were also walked on a clean test machine that has no internet access and no graphics card: setup completed with the name left blank, the main interface opened, and Settings listed the MCP servers. That shows the screens and that setup completes; it is not representative of a computer running CAIRN.
+
+**The governance gate's figure stays 0.22–0.29 ms** per decision that runs no code, measured on the developer's desktop beside 2.10.17 in the same session from the published `.deb`; the two are level. Separately, a decision that has to parse a command with PowerShell took about 0.9 s in both releases that day, against 0.33 s when last published; nothing in either release changed it, and it is under investigation.
+
+### Still true, and still not built
+
+CAIRN's controls run on your computer, as your user account, alongside the AI they govern. Nothing here is code-signed, there is no macOS build, and there is no auto-update. Verify what you downloaded with the published checksums and signature: `verify-release.cjs` in this release does it in one command.
+
 ## [2.10.17] - 2026-10-10
 
 **A security release. Every earlier release's installed program could be used to run any script as Node.js.**
