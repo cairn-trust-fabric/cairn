@@ -6,6 +6,49 @@ Versions are set only by `node scripts/version.js`, which is the single source o
 `package.json`, `src/version.js` and the installer names. `npm run build` refuses
 to package a version that has no section here — see `scripts/check-version.js`.
 
+## [2.11.0] - 2026-12-14
+
+**The first release under the Apache License 2.0. The free edition now
+includes everything the paid Developer edition used to add.**
+
+### Changed
+
+- **CAIRN's source is published under the Apache License 2.0.** The code,
+  tests and build are public at
+  [cairn-trust-fabric/cairn](https://github.com/cairn-trust-fabric/cairn),
+  and this release is built from that code. You may read, build, change and
+  redistribute it under the terms of the licence. Releases up to and including
+  2.10.18 were distributed under the Business Source License 1.1, and they stay
+  under that licence.
+- **The CAIRN name and logo are trademarks, and the licence does not grant
+  them.** A fork is welcome, but it needs its own name. `NOTICE` sets out the
+  terms.
+- **The free Community edition now includes four features that used to need a
+  paid licence:**
+  - the inbound gateway;
+  - the GitHub connector;
+  - authoring your own skills;
+  - any number of MCP servers (Community used to be limited).
+- **The Developer edition is retired.** A Developer licence you already hold
+  keeps working: it is now read as Community, which includes everything it
+  gave you. Nothing you can do today stops working.
+- **The paid editions are now Team, Enterprise and Partner.**
+  - Team adds audit evidence export and signed policy distribution.
+  - Enterprise adds priority support.
+  - Partner adds the right to offer a managed service under the CAIRN name.
+  - What each one includes is on the licensing page.
+- Licences are still checked offline against a signature, and nothing phones
+  home. A missing or invalid licence still falls back to Community and says why.
+
+### Known
+
+- Carried over from 2.10.18, not fixed: an MCP server can miss its 15-second
+  start window when several start together through `npx`. Its tools are left
+  out until the next restart. A server's `timeoutMs` setting in
+  `mcp_servers.json` lengthens its window.
+
+---
+
 ## [2.10.18] - 2026-12-11
 
 **A security release. MCP server credentials were stored in plain text, and git run by CAIRN could be made to run a repository's own programs.**

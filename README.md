@@ -1,4 +1,4 @@
-# CAIRN Trust Fabric (v2.10.18)
+# CAIRN Trust Fabric (v2.11.0)
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 ### The Enterprise Trust Fabric — Secure • Orchestrate • Automate
 
-[![Release](https://img.shields.io/badge/Release-v2.10.18-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
+[![Release](https://img.shields.io/badge/Release-v2.11.0-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Containers-14C8A6?style=flat-square)](https://cairnetp.com)
 [![Architecture](https://img.shields.io/badge/Architecture-Dual--Runtime%20Sandbox-7C5AED?style=flat-square)](https://cairnetp.com/#architecture)
 [![Evidence](https://img.shields.io/badge/Evidence-Auditor--verifiable%20export-061220?style=flat-square)](https://cairnetp.com/compliance.html)
@@ -127,12 +127,11 @@ install nothing has cleared it.
 
 ### Building from source
 
-The source in this repository is the main line: **2.10.18 plus the change that
-ships as 2.11.0** (the GitHub connector, skills authoring, the inbound MCP gateway
-and unlimited MCP servers move into the free edition, and the licence becomes
-Apache 2.0). `package.json` still reads 2.10.18 until 2.11.0 is cut. A build
-records the commit it came from, so it does not pass itself off as a published
-release.
+The source in this repository is what **2.11.0** is built from: the first release
+under Apache 2.0, in which the GitHub connector, skills authoring, the inbound MCP
+gateway and unlimited MCP servers are part of the free edition. A build records
+the commit it came from, so a build of your own does not pass itself off as a
+published release.
 
 ```bash
 npm ci
@@ -277,8 +276,8 @@ others, commercially or not, under the terms of that licence.
 
 Releases up to and including **2.10.18** were distributed under the Business
 Source License 1.1, and the installers already downloaded keep the terms they
-came with. **2.11.0 is the first release built from this tree and published
-under Apache 2.0.**
+came with. **2.11.0 is the first release published under Apache 2.0**, and it is
+built from this tree.
 
 What is not licensed is the name: "CAIRN", "CAIRN Trust Fabric", "CAIRN ETP" and
 the stacked cairn logo are trademarks (Apache 2.0 section 6; see [NOTICE](NOTICE)).

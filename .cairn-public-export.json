@@ -1,6 +1,6 @@
 {
   "what": "A curated export of the CAIRN source (scripts/export-public-source.mjs in the maintainers' repository).",
-  "exportedFrom": "6020a224336e4f4a812f15e700a6aeb3db019bee",
+  "exportedFrom": "452315e52fbf47d0c1f4cb4f273a2ad9f748bfbb",
   "surfaces": [
     "README.md",
     "CHANGELOG.md",

@@ -1,6 +1,6 @@
 {
   "name": "cairn-trust-fabric",
-  "version": "2.10.18",
+  "version": "2.11.0",
   "bin": {
     "cairn-mcp": "bin/cairn-mcp.js",
     "cairn-integrate": "bin/cairn-integrate.js"
