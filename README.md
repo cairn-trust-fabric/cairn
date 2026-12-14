@@ -1,4 +1,4 @@
-# CAIRN Trust Fabric (v2.11.0)
+# CAIRN Trust Fabric (v2.11.1)
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 ### The Enterprise Trust Fabric — Secure • Orchestrate • Automate
 
-[![Release](https://img.shields.io/badge/Release-v2.11.0-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
+[![Release](https://img.shields.io/badge/Release-v2.11.1-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Containers-14C8A6?style=flat-square)](https://cairnetp.com)
 [![Architecture](https://img.shields.io/badge/Architecture-Dual--Runtime%20Sandbox-7C5AED?style=flat-square)](https://cairnetp.com/#architecture)
 [![Evidence](https://img.shields.io/badge/Evidence-Auditor--verifiable%20export-061220?style=flat-square)](https://cairnetp.com/compliance.html)
@@ -127,8 +127,8 @@ install nothing has cleared it.
 
 ### Building from source
 
-The source in this repository is what **2.11.0** is built from: the first release
-under Apache 2.0, in which the GitHub connector, skills authoring, the inbound MCP
+The source in this repository is what **2.11.1** is built from. 2.11.0 was the
+first release under Apache 2.0, in which the GitHub connector, skills authoring, the inbound MCP
 gateway and unlimited MCP servers are part of the free edition. A build records
 the commit it came from, so a build of your own does not pass itself off as a
 published release.

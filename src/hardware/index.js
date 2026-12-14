@@ -3,6 +3,26 @@ import os from 'os';
 import { setSystemHardwareProfile } from '../../config/index.js';
 
 /**
+ * The processor's name as the operating system reports it.
+ *
+ * systeminformation's `brand` mangles names that start with a number: on this
+ * project's own desktop it turned "12th Gen Intel(R) Core(TM) i9-12900K" into
+ * "Gen Intel® Core™ i9-12900K", and Setup showed that. Node's `os.cpus()` model
+ * is the unparsed OS string (the registry on Windows, /proc/cpuinfo on Linux),
+ * so it is preferred; the library's value is only the fallback. Trademark marks
+ * and padding are dropped because they are noise in a label, not information.
+ * Empty from both is null — "not established", as before.
+ */
+export function cpuLabel(siBrand, osModel) {
+    const tidy = (s) =>
+        String(s ?? '')
+            .replace(/\((?:R|TM|C)\)|[®™©]/gi, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+    return tidy(osModel) || tidy(siBrand) || null;
+}
+
+/**
  * What build formats can this host actually load?
  *
  * A model tag's suffix encodes a PLATFORM constraint, not a size trade-off:
@@ -80,7 +100,7 @@ export async function getHardwareProfile() {
             // label over a blank. Empty is NOT a measurement of anything, so it is
             // recorded as null -- which every reader here already handles as
             // "not established" (host.js, the Model Fleet panel, Setup).
-            cpuBrand: String(cpu.brand ?? '').trim() || null,
+            cpuBrand: cpuLabel(cpu.brand, os.cpus()?.[0]?.model),
             ramGB,
             vramGB,
             effectiveMemoryGB,

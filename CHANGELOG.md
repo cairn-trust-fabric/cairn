@@ -6,6 +6,37 @@ Versions are set only by `node scripts/version.js`, which is the single source o
 `package.json`, `src/version.js` and the installer names. `npm run build` refuses
 to package a version that has no section here — see `scripts/check-version.js`.
 
+## [2.11.1] - 2026-12-14
+
+**Three display fixes found on the 2.11.0 walk. The gate, the ledger and the
+licence check work exactly as in 2.11.0.**
+
+### Fixed
+
+- **Settings no longer calls the free edition "unlicensed".** Community is the
+  Apache 2.0 edition, so running it without a paid licence is normal: the panel
+  now reads "(free, open source)" and "No paid licence (free edition)". A paid
+  licence that is present but not in force (expired, wrong machine, bad
+  signature) reads "(licence not active)", with the reason beneath it.
+- **The CPU name keeps its generation.** `systeminformation` shortened
+  "12th Gen Intel(R) Core(TM) i9-12900K" to "Gen Intel® Core™ i9-12900K", and
+  Setup and the Model Fleet panel showed that. The label now comes from the
+  operating system's own name (`os.cpus()`), with the library as the fallback,
+  and drops the (R)/(TM) marks: "12th Gen Intel Core i9-12900K".
+- **Graphics adapters are not named twice.** Windows repeats the vendor at the
+  start of the model, so Setup showed "Microsoft Microsoft Remote Display
+  Adapter" and "NVIDIA NVIDIA GeForce RTX 3080". The vendor is now shown only
+  when the model does not already begin with it. Detection is unchanged.
+
+### Known
+
+- Carried over from 2.10.18, not fixed: an MCP server can miss its 15-second
+  start window when several start together through `npx`. Its tools are left
+  out until the next restart. A server's `timeoutMs` setting in
+  `mcp_servers.json` lengthens its window.
+
+---
+
 ## [2.11.0] - 2026-12-14
 
 **The first release under the Apache License 2.0. The free edition now

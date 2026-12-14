@@ -80,16 +80,35 @@ export const ACCELERATOR = {
 export function classifyController(controller = {}) {
     const text = `${controller.vendor || ''} ${controller.model || ''}`.trim();
     const vramGB = Number(controller.vram) > 0 ? Number(controller.vram) / 1024 : null;
+    const name = controllerName(controller);
 
     if (!text) return { kind: ACCELERATOR.NONE, vramGB: null, name: null };
-    if (VIRTUAL_ADAPTERS.test(text)) return { kind: ACCELERATOR.VIRTUAL, vramGB: null, name: text };
-    if (INTEGRATED.test(text)) return { kind: ACCELERATOR.INTEGRATED, vramGB: null, name: text };
-    if (DISCRETE_VENDORS.test(text)) return { kind: ACCELERATOR.DISCRETE, vramGB, name: text };
+    if (VIRTUAL_ADAPTERS.test(text)) return { kind: ACCELERATOR.VIRTUAL, vramGB: null, name };
+    if (INTEGRATED.test(text)) return { kind: ACCELERATOR.INTEGRATED, vramGB: null, name };
+    if (DISCRETE_VENDORS.test(text)) return { kind: ACCELERATOR.DISCRETE, vramGB, name };
 
     // Unrecognised. Not claimed as discrete on the strength of a VRAM figure,
     // because that is exactly the inference that turned a VMware display adapter
     // into a graphics card.
-    return { kind: ACCELERATOR.NONE, vramGB: null, name: text };
+    return { kind: ACCELERATOR.NONE, vramGB: null, name };
+}
+
+/**
+ * The label shown for a controller. Classification still reads vendor and
+ * model together; only the display changes. Windows usually repeats the vendor
+ * at the start of the model ("Microsoft" + "Microsoft Remote Display Adapter",
+ * "NVIDIA" + "NVIDIA GeForce RTX 3080"), and joining the two printed it twice.
+ * The vendor is kept only when the model does not already begin with its
+ * first word, so "Advanced Micro Devices, Inc." + "AMD Radeon RX 7900" is
+ * unchanged.
+ */
+export function controllerName(controller = {}) {
+    const vendor = String(controller.vendor || '').trim();
+    const model = String(controller.model || '').trim();
+    if (!model) return vendor || null;
+    const firstWord = vendor.split(/[\s,]+/)[0]?.toLowerCase();
+    if (!vendor || (firstWord && model.toLowerCase().startsWith(firstWord))) return model;
+    return `${vendor} ${model}`;
 }
 
 /**

@@ -6076,13 +6076,24 @@ async function refreshLicencePanel() {
         const lic = await res.json();
 
         editionEl.textContent = String(lic.edition || 'community').toUpperCase();
-        document.getElementById('lic-licensee').textContent = lic.licensee || 'Unlicensed';
+        // Community is the free, Apache 2.0 edition: running it without a paid
+        // licence is the normal case, not a defect, so it is not called
+        // "unlicensed". A paid licence that is present but not in force (expired,
+        // wrong machine, bad signature) is a different state and says so; the
+        // reason row below gives the detail.
+        const hadPaidLicence = Boolean(lic.licensee || lic.expiresAt);
+        document.getElementById('lic-licensee').textContent =
+            lic.licensee || 'No paid licence (free edition)';
         document.getElementById('lic-expires').textContent = lic.expiresAt
             ? new Date(lic.expiresAt).toLocaleDateString()
             : 'Never';
 
         const status = document.getElementById('lic-status');
-        status.textContent = lic.valid ? 'OK active' : '(unlicensed)';
+        status.textContent = lic.valid
+            ? 'OK active'
+            : hadPaidLicence
+              ? '(licence not active)'
+              : '(free, open source)';
         status.style.color = lic.valid ? 'var(--success, #2E7D32)' : 'var(--text-muted, #888)';
 
         // Always show WHY a licence is not active. A downgrade the user cannot

@@ -26,7 +26,7 @@ support in their schema.org metadata; `build:mac` has never been executed.
 | | Repository | Holds | Visibility |
 | --- | --- | --- | --- |
 | **Source** | `cairn-trust-fabric/cairn` | All code, tests, ADRs, handover, plans, keys policy | **Private. Keep it private.** |
-| **Distribution** | `cairn-trust-fabric/cairn` | README, CHANGELOG, SECURITY, CONTRIBUTING, LICENSE, NOTICE, brand assets, issue templates, and the **Releases** carrying the installers | Public |
+| **Distribution** | `cairn-trust-fabric/cairn` | **Since 2026-12-11 also the Apache 2.0 source** (a curated export of this repository, fresh history), plus README, CHANGELOG, SECURITY, CONTRIBUTING, LICENSE, NOTICE, `validation/`, brand assets, issue templates, and the **Releases** carrying the installers | Public |
 | **Website** | `cyarwood80/CAIRNETP` | `cairnetp.com` — marketing pages, compliance mappings, licensing tiers, and the **schema.org metadata every crawler reads** | Public, deployed on Vercel |
 
 **The website is a claims surface and is now checked like one.**
@@ -77,9 +77,13 @@ CI runs all of this daily and on any change to the register or the rules —
 gate pull requests on the website repository**, which cannot read this private
 register; the schedule closes that gap within a day rather than instantly.
 
-**No source code goes to the public repository.** It is a landing page, a public
-changelog, an issue tracker and a download host. If you find yourself about to
-push a `src/` path there, stop.
+**Source reaches the public repository only through the export — superseded
+2026-12-11 (open core).** This said "no source code goes to the public
+repository". It now holds the Apache 2.0 source, written ONLY by
+`scripts/export-public-source.mjs`, which takes committed content from an allowlist,
+scrubs personal identifiers and refuses if any survive or a private key appears.
+Never copy files there by hand, never push this repository's history there, and
+never make this repository public.
 
 ### Releases are cut from `main`
 
@@ -362,6 +366,17 @@ The tooling is committed in `scripts/wizard-walk/` because the first copy was in
 Update the public repository first, so the download page is correct at the moment
 the files appear rather than shortly after.
 
+**Re-export the source first — added 2026-12-14 (2.11.0, the first Apache
+release).** The public repository carries the source the release is built from,
+so each release re-runs `scripts/export-public-source.mjs` at the stamped commit
+and lays it over the public clone, keeping that repository's README, CHANGELOG,
+CONTRIBUTING and SECURITY. Then commit, run `node scripts/version.js --stamp`
+*in the public clone* and commit that (the exported stamp names a commit of this
+repository), and push. The procedure is in the export script's header. Create the
+release with `--target <full sha of that public stamp commit>`: a short sha is
+refused ("target_commitish is invalid"). Its "Published releases" job is red from
+that push until the release is published, like `check:versions`.
+
 ```bash
 gh repo clone cairn-trust-fabric/cairn <tmp> && cd <tmp>
 # update CHANGELOG.md, the README version badge, anything else user-facing
@@ -542,9 +557,10 @@ manifest, on disk and on the download page.
 ### Auto-generated source archives
 
 GitHub attaches `Source code (zip)` and `(tar.gz)` to every release, built from
-the tag. **They cannot be disabled.** They contain the public repository only —
-README, CHANGELOG, SECURITY, CONTRIBUTING, issue templates and brand assets — so
-they expose nothing, but two things follow:
+the tag. **They cannot be disabled.** Up to 2.10.18 they contained no code. **From
+2.11.0 they are the Apache 2.0 source of the release**, so the tag must point at
+the public commit that holds the export of the stamped commit, never at an
+earlier export. Two things follow:
 
 - **Tag after the public repository is updated, not before.** The archive is a
   snapshot of the tagged commit. 2.1.1 was tagged at the pre-fix commit, so its

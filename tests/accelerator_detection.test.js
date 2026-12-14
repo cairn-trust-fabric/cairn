@@ -24,7 +24,12 @@
  * memory, and a passed-through card in a VM is not dismissed for being in a VM.
  */
 
-import { describeAcceleration, classifyController, ACCELERATOR } from '../src/hardware/accelerator.js';
+import {
+    describeAcceleration,
+    classifyController,
+    controllerName,
+    ACCELERATOR,
+} from '../src/hardware/accelerator.js';
 import { assessVariant } from '../src/fleet/modelLibrary.js';
 
 const NVIDIA = { vendor: 'NVIDIA', model: 'NVIDIA GeForce RTX 3080', vram: 10240 };
@@ -148,5 +153,40 @@ describe('the placement a VDI actually gets', () => {
         };
         expect(assessVariant({ sizeGB: 4.7, tag: 'q4' }, real).placement).toBe('gpu');
         expect(assessVariant({ sizeGB: 20, tag: 'q4' }, real).placement).toBe('spill_to_system_ram');
+    });
+});
+
+describe('the adapter label does not repeat the vendor', () => {
+    // The 2.11.0 walk showed "Microsoft Microsoft Remote Display Adapter": Windows
+    // repeats the vendor at the start of the model, and the two were joined.
+    test('a model that already names its vendor is shown alone', () => {
+        expect(controllerName({ vendor: 'Microsoft', model: 'Microsoft Remote Display Adapter' })).toBe(
+            'Microsoft Remote Display Adapter',
+        );
+        expect(controllerName({ vendor: 'NVIDIA', model: 'NVIDIA GeForce RTX 3080' })).toBe(
+            'NVIDIA GeForce RTX 3080',
+        );
+        expect(
+            classifyController({ vendor: 'NVIDIA', model: 'NVIDIA GeForce RTX 3080', vram: 10240 }).name,
+        ).toBe('NVIDIA GeForce RTX 3080');
+    });
+
+    test('a model that does not name its vendor keeps the vendor', () => {
+        expect(controllerName({ vendor: 'Advanced Micro Devices, Inc.', model: 'AMD Radeon RX 7900' })).toBe(
+            'Advanced Micro Devices, Inc. AMD Radeon RX 7900',
+        );
+        expect(controllerName({ vendor: 'VMware, Inc.', model: 'SVGA 3D' })).toBe('VMware, Inc. SVGA 3D');
+    });
+
+    test('a missing half is not invented', () => {
+        expect(controllerName({ vendor: 'Intel', model: '' })).toBe('Intel');
+        expect(controllerName({ vendor: '', model: 'Basic Display' })).toBe('Basic Display');
+        expect(controllerName({})).toBeNull();
+    });
+
+    test('classification still reads vendor and model together', () => {
+        expect(classifyController({ vendor: 'VMware, Inc.', model: 'SVGA 3D', vram: 256 }).kind).toBe(
+            ACCELERATOR.VIRTUAL,
+        );
     });
 });
