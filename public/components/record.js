@@ -99,7 +99,7 @@
                 el(
                     'p',
                     '',
-                    'What happened next is not in the record. Either it was made by an earlier version of CAIRN, which did not record outcomes, or CAIRN stopped first.',
+                    'How this ended is not in the record. It may still be waiting for an answer or running, CAIRN may have stopped first, or an earlier version made it, which did not record endings.',
                 ),
             );
         }

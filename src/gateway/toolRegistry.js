@@ -392,7 +392,7 @@ class ToolRegistry {
         });
         try {
             const result = await withCallRecord(
-                { tool: name, sessionId, gateRecord: authz.decisionId ?? null },
+                { tool: name, sessionId, gateRecord: authz.decisionId ?? null, client: client?.name ?? null },
                 () => this.#dispatch(name, args, chatHistory, broadcastMsg, sessionId, client),
             );
             // Recorded only on a completed dispatch. A retrieval that threw looked

@@ -6,7 +6,7 @@
 
 import { getPersona } from '../config/personas.js';
 import { logAudit } from '../utils/audit.js';
-import { recordHumanDecision } from '../trust/callRecord.js';
+import { currentCall, recordHumanDecision } from '../trust/callRecord.js';
 
 const pendingApprovals = new Map();
 
@@ -232,6 +232,8 @@ export async function requestApproval(toolName, args, taskId, agentRole, broadca
                 taskId: taskId || 'native_exec',
                 agent: agentRole, // raw internal role — unchanged, for anything that depends on the exact string
                 persona: persona.name, // display-only — this is what the UI should actually show the user
+                // The outside agent that asked, by the name it gave. Null when CAIRN itself did.
+                outsideAgent: currentCall()?.client ?? null,
                 toolName,
                 args,
                 message: `${persona.name} wants to run: ${toolName}`,

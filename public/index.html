@@ -4788,16 +4788,25 @@
 
             function showApprovalModal(data) {
                 currentApprovalRequestId = data.requestId;
-                const personaText = data.persona
-                    ? `${data.persona} (${data.agent})`
-                    : `agent: ${data.agent || 'unknown'}`;
+                const personaText = data.outsideAgent
+                    ? `Outside agent: ${data.outsideAgent}`
+                    : data.persona
+                      ? `${data.persona} (${data.agent})`
+                      : `agent: ${data.agent || 'unknown'}`;
                 document.getElementById('modal-agent-tag').textContent = personaText;
                 document.getElementById('modal-action-box').textContent = data.description || `${data.toolName}(...)`;
                 document.getElementById('approval-overlay').classList.add('active');
             }
 
             function sendApprovalDecision(decision) {
-                if (!currentApprovalRequestId || !window._jarvisWS) return;
+                if (!currentApprovalRequestId) return;
+                // A closed socket drops what it is given without an error, so the prompt
+                // would close on an answer that nobody received.
+                if (window._jarvisWS?.readyState !== WebSocket.OPEN) {
+                    document.getElementById('modal-agent-tag').textContent =
+                        'Not sent: CAIRN is not connected. Reload this window and answer again.';
+                    return;
+                }
                 window._jarvisWS.send(
                     JSON.stringify({
                         type: 'approval_response',
@@ -5629,7 +5638,7 @@
                     // Render Hardware
                     if (health.hardware && document.getElementById('ui-health-mem')) {
                         document.getElementById('ui-health-mem').textContent =
-                            `RAM: ${health.hardware.memory}% used | CPU: ${health.hardware.cpu}% | VRAM: ${health.hardware.vram}%`;
+                            `RAM: ${health.hardware.memory ?? '– '}% used | CPU: ${health.hardware.cpu ?? '– '}% | VRAM: ${health.hardware.vram ?? '– '}%`;
                     }
 
                     // Render Issues

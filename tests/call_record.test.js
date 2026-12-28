@@ -16,6 +16,7 @@ import { callInboundTool } from '../src/gateway/mcp/inboundHandler.js';
 import {
     clearRefusalWindow,
     noteNotRun,
+    noteRanIn,
     recordInboundRefusal,
     withCallRecord,
 } from '../src/trust/callRecord.js';
@@ -257,7 +258,14 @@ test('an evidence bundle counts answers and endings apart, and says that EXECUTE
     const { exportEvidenceBundle } = await import('../src/compliance/evidenceBundle.js');
     const id = trace();
     await toolRegistry.executeTool('calculate', { expression: '1+1' }, [], null, id);
-    await requestApproval('execute_command', { command: 'echo hi' }, answering('deny'), id);
+    await requestApproval(
+        'execute_command',
+        { command: 'echo hi' },
+        'task',
+        'terminal',
+        answering('deny'),
+        id,
+    );
     const out = await exportEvidenceBundle({ reason: 'record kinds' });
     const { counts } = JSON.parse(fs.readFileSync(path.join(out.dir, 'manifest.json'), 'utf8'));
     expect(counts.callOutcomes).toBeGreaterThan(0);
@@ -266,4 +274,31 @@ test('an evidence bundle counts answers and endings apart, and says that EXECUTE
     const howTo = fs.readFileSync(path.join(out.dir, 'VERIFY.md'), 'utf8');
     expect(howTo).toContain('`EXECUTED` on a gate decision means "allowed", not "ran"');
     expect(howTo).not.toContain('undefined');
+});
+
+test('the ending names the sandbox a call ran in, and claims none when none was reported', async () => {
+    const id = trace();
+    await withCallRecord({ tool: 'execute_command', sessionId: id, gateRecord: 'g' }, async () => {
+        noteRanIn('windows_sandbox');
+        return 'hello';
+    });
+    await withCallRecord({ tool: 'calculate', sessionId: id, gateRecord: 'h' }, async () => '42');
+    const [boxed, plain] = getTrace(id);
+    expect(boxed.payload.ranIn).toBe('windows_sandbox');
+    expect(boxed.reasoning).toContain('in a sandbox (windows_sandbox)');
+    expect(plain.payload.ranIn).toBeNull();
+    expect(plain.reasoning).not.toContain('sandbox');
+});
+
+test('the prompt names the outside agent that asked, and names none when CAIRN asked', async () => {
+    const asked = [];
+    const console_ = (msg) => {
+        asked.push(msg);
+        answering('deny')(msg);
+    };
+    const ask = () =>
+        requestApproval('write_file', { path: 'x' }, 'native_exec', 'terminal', console_, trace());
+    await withCallRecord({ tool: 'write_file', gateRecord: 'g', client: 'claude-code' }, ask);
+    await withCallRecord({ tool: 'write_file', gateRecord: 'h' }, ask);
+    expect(asked.map((m) => m.outsideAgent)).toEqual(['claude-code', null]);
 });

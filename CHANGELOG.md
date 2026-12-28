@@ -21,6 +21,9 @@ do not run through CAIRN.**
   documentation and has not been run inside them.
 - **The record, in Trust & Audit**: every decision, one line per call, with
   search and filters, and recorded coding-agent sessions beside it.
+- **The ending of a call names the sandbox it ran in**, when it ran in one.
+- **An evidence bundle counts answers and endings apart from decisions**, and its
+  `VERIFY.md` says that `EXECUTED` on a decision means allowed, not ran.
 
 ### Changed
 
@@ -39,6 +42,17 @@ do not run through CAIRN.**
   The benchmark runs by itself on a first start. A real `save_script` in that time
   was told "Accepted" and nothing was saved; no call met the gate or left a
   record. The mocks now answer only the benchmark.
+- **An answer given in the first seconds after a start was lost.** The console was
+  accepted before CAIRN was listening to it, so Approve or Deny closed the prompt
+  and reached nobody, and the call was refused five minutes later. Present in
+  2.11.1 and possibly earlier. Nothing was approved by it.
+- **The record said CAIRN was not running when it was.** The start was recorded
+  after the startup model check, by which time calls could already have been
+  answered.
+- **The disk gauge was the number 42 on every machine**, and processor and memory
+  figures were invented when they could not be read. The gauges now show what was
+  measured, or a dash. The agent's own diagnostics tool said the same and is fixed.
+- **The approval prompt names the outside agent that asked.** It said "Cairn".
 - **On a narrow window the send button was off the screen.**
 
 ---

@@ -1264,7 +1264,7 @@ function initCairnApp() {
             }
             const memEl = document.getElementById('ui-health-mem');
             if (memEl && health.hardware) {
-                memEl.textContent = `RAM: ${health.hardware.memory}% used | CPU: ${health.hardware.cpu}% | VRAM: ${health.hardware.vram}%`;
+                memEl.textContent = `RAM: ${health.hardware.memory ?? '– '}% used | CPU: ${health.hardware.cpu ?? '– '}% | VRAM: ${health.hardware.vram ?? '– '}%`;
             }
             const issuesEl = document.getElementById('ui-health-issues');
             if (issuesEl) {
@@ -5101,11 +5101,11 @@ function initCairnApp() {
             const gpuEl = document.getElementById('gpu-val');
             const vramEl = document.getElementById('vram-val');
 
-            if (cpuEl) cpuEl.innerText = stats && stats.cpu !== undefined ? stats.cpu : 0;
-            if (memEl) memEl.innerText = stats && stats.memory !== undefined ? stats.memory : 0;
-            if (diskEl) diskEl.innerText = stats && stats.disk !== undefined ? stats.disk : 0;
-            if (gpuEl) gpuEl.innerText = stats && stats.gpu !== undefined ? stats.gpu : 0;
-            if (vramEl) vramEl.innerText = stats && stats.vram !== undefined ? stats.vram : 0;
+            if (cpuEl) cpuEl.innerText = stats?.cpu ?? '–'; // not known is not zero
+            if (memEl) memEl.innerText = stats?.memory ?? '–'; // not known is not zero
+            if (diskEl) diskEl.innerText = stats?.disk ?? '–'; // not known is not zero
+            if (gpuEl) gpuEl.innerText = stats?.gpu ?? '–'; // not known is not zero
+            if (vramEl) vramEl.innerText = stats?.vram ?? '–'; // not known is not zero
 
             if (stats.metrics) {
                 if (document.getElementById('public-session-tokens-val')) {

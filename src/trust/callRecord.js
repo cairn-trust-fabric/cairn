@@ -134,6 +134,12 @@ export function noteNotRun(reason) {
     if (call) call.notRun = reason;
 }
 
+/** Where the running call was carried out, when it was not the host. */
+export function noteRanIn(method) {
+    const call = currentCall();
+    if (call) call.ranIn = method;
+}
+
 async function recordOutcome({
     tool,
     sessionId,
@@ -142,6 +148,7 @@ async function recordOutcome({
     reasoning,
     startedAt,
     output,
+    ranIn = null,
     error = null,
 }) {
     const text = typeof output === 'string' ? output : output === undefined ? null : JSON.stringify(output);
@@ -159,6 +166,8 @@ async function recordOutcome({
             // A digest and a length. The output itself may hold anything the tool read.
             outputDigest: text == null ? null : createHash('sha256').update(text, 'utf8').digest('hex'),
             outputChars: text == null ? null : text.length,
+            // The sandbox it ran in. Null says only that no sandbox was reported.
+            ranIn,
             errorName: error?.name ?? null,
         },
     });
@@ -176,8 +185,8 @@ export const recordNotRun = ({ tool, sessionId, gateRecord, reason }) =>
     });
 
 /** Run one allowed call and record how it ended. Returns or throws exactly what `run` does. */
-export async function withCallRecord({ tool, sessionId, gateRecord }, run) {
-    const call = { gateRecord, declined: false, notRun: null };
+export async function withCallRecord({ tool, sessionId, gateRecord, client = null }, run) {
+    const call = { gateRecord, client, declined: false, notRun: null, ranIn: null };
     const startedAt = performance.now();
     const base = { tool, sessionId, gateRecord, startedAt };
     let result;
@@ -199,9 +208,9 @@ export async function withCallRecord({ tool, sessionId, gateRecord }, run) {
           ? [CALL_OUTCOME.DECLINED, 'Approval was not given.']
           : [
                 CALL_OUTCOME.RETURNED,
-                'The tool ran and returned. That is not a statement that it did what was wanted.',
+                `The tool ran${call.ranIn ? ` in a sandbox (${call.ranIn})` : ''} and returned. That is not a statement that it did what was wanted.`,
             ];
-    await recordOutcome({ ...base, outcome, reasoning, output: result });
+    await recordOutcome({ ...base, outcome, reasoning, output: result, ranIn: call.ranIn });
     return result;
 }
 

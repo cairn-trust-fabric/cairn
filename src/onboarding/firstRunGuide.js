@@ -342,10 +342,10 @@ export async function outstandingSteps(config = null) {
     if (!c.licenceValid && !state.completed[STEP.LICENCE]) {
         steps.push({
             id: STEP.LICENCE,
-            title: 'Activate a licence',
+            title: 'Add a licence, if you bought one',
             why: `You are running the Community edition. Governance, the decision ledger, sandboxed execution and audit are all included and never gated, so nothing about CAIRN's safety behaviour changes without a licence. The GitHub connector, unlimited MCP servers, skills authoring and the inbound gateway are included too. What a licence adds is for an organisation: Team adds evidence export and signed policy distribution across your machines, with support; Enterprise adds priority support; Partner adds the right to run CAIRN for your clients.`,
             action: 'Upload your licence file here using the upload button below, and I will check it and tell you exactly what it grants before installing anything. You do not need to open the file or find its path.',
-            short: 'Upload your licence file with the button below.',
+            short: 'Optional. CAIRN is free to use without one.',
         });
     }
 

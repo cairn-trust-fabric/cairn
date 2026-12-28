@@ -13,6 +13,7 @@
  * scheduler.js — schedule_task, list_schedules, remove_schedule
  */
 
+import { noteRanIn } from '../src/trust/callRecord.js';
 import { exec, execFile } from 'child_process';
 import path from 'path';
 import fs from 'fs/promises';
@@ -697,6 +698,7 @@ let _sandboxNote = null;
 /** Record where an inbound call ran. Called only by the routing below. */
 function noteSandboxRedirection(note) {
     _sandboxNote = note;
+    noteRanIn(note.method);
 }
 
 /** Take and clear the note. Returns null when the last call ran normally. */
@@ -1795,7 +1797,8 @@ export async function executeTool(
 
     if (name === 'get_pc_diagnostics') {
         const stats = await getPcDiagnostics();
-        return `CPU Usage: ${stats.cpu}%, Memory Usage: ${stats.memory}%, Disk Usage: ${stats.disk}%`;
+        const say = (n) => (n === null ? 'not known' : `${n}%`);
+        return `CPU Usage: ${say(stats.cpu)}, Memory Usage: ${say(stats.memory)}, Disk Usage: ${say(stats.disk)}`;
     }
 
     if (name === 'ensure_sandbox_ready') {

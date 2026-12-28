@@ -1,6 +1,7 @@
 import si from 'systeminformation';
 import { exec } from 'child_process';
 import os from 'os';
+import fs from 'fs/promises';
 
 // ── THREE "PROACTIVE" ENTRY POINTS WERE REMOVED FROM THIS FILE (2026-09-21) ──
 //
@@ -31,9 +32,33 @@ import os from 'os';
 // three names reappears anywhere in code.
 
 let lastCpuMeasure = null;
-let cachedGpuDiag = { gpu: 0, vram: 0 };
+let cachedGpuDiag = { gpu: null, vram: null };
 let lastGpuCheck = 0;
 
+/**
+ * A percentage, or null when the reading cannot be one.
+ *
+ * On 2026-12-28 a driver in a bad state reported 17,592,181,860,172 MiB in use on
+ * a 10 GB card, and the console showed VRAM at 171798650978 %.
+ */
+export function percentOf(used, total) {
+    if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0 || used < 0 || used > total)
+        return null;
+    return Math.round((used / total) * 100);
+}
+
+/** How full the disk holding the vault is, or null. This was the number 42, typed in, for every machine. */
+async function diskUsage() {
+    try {
+        const { VAULT_DIR } = await import('../../config/index.js');
+        const { blocks, bfree } = await fs.statfs(VAULT_DIR);
+        return percentOf(blocks - bfree, blocks);
+    } catch {
+        return null;
+    }
+}
+
+/** What this machine is doing now. A figure that could not be read is null, and never a guess. */
 export async function getPcDiagnostics() {
     try {
         const cpus = os.cpus();
@@ -57,7 +82,7 @@ export async function getPcDiagnostics() {
             }
             lastCpuMeasure = { total: currentTotal, idle };
         }
-        const cpuUsage = totalDiff > 0 ? Math.round(((totalDiff - idleDiff) / totalDiff) * 100) : 18;
+        const cpuUsage = totalDiff > 0 ? Math.round(((totalDiff - idleDiff) / totalDiff) * 100) : null;
 
         const totalMem = os.totalmem();
         const freeMem = os.freemem();
@@ -70,11 +95,10 @@ export async function getPcDiagnostics() {
                 .then((g) => {
                     if (g && g.controllers && g.controllers.length > 0) {
                         const gpu = g.controllers[0];
-                        let vramUsage = 0;
-                        if (gpu.memoryTotal && gpu.memoryUsed) {
-                            vramUsage = Math.round((gpu.memoryUsed / gpu.memoryTotal) * 100);
-                        }
-                        cachedGpuDiag = { gpu: gpu.utilizationGpu || 0, vram: vramUsage };
+                        cachedGpuDiag = {
+                            gpu: percentOf(gpu.utilizationGpu, 100),
+                            vram: percentOf(gpu.memoryUsed, gpu.memoryTotal),
+                        };
                     }
                 })
                 .catch(() => {});
@@ -83,12 +107,12 @@ export async function getPcDiagnostics() {
         return {
             cpu: cpuUsage,
             memory: memUsage,
-            disk: 42,
+            disk: await diskUsage(),
             gpu: cachedGpuDiag.gpu,
             vram: cachedGpuDiag.vram,
         };
     } catch {
-        return { cpu: 15, memory: 50, disk: 42, gpu: 0, vram: 0 };
+        return { cpu: null, memory: null, disk: null, gpu: null, vram: null };
     }
 }
 

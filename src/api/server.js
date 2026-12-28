@@ -4538,6 +4538,31 @@ const execAsync = promisify(exec);
 // inspection and fails in the one case nobody tried.
 await ensurePortAvailable(PORT);
 
+// ── COVERAGE (ADR-0019 §5) ──────────────────────────────────────────────────
+// Opened here, before the port does, because a call can arrive as soon as it is
+// open. This ran after the startup model probe until 2026-12-28, and the record
+// then said CAIRN was not running at a time when it had already answered calls.
+// After the port check, so that a second copy that cannot start writes nothing. It writes the gap
+// record for whatever interval preceded this start, so the boundary is in the
+// chain BEFORE any decision this run produces — a gap recorded after the first
+// decision of the new run would sit in the wrong place in the timeline and imply
+// coverage it did not have.
+//
+// A failure to open coverage must not stop the server. Refusing to start because
+// the audit trail could not record its own boundary would take governance
+// offline to protect a note about governance being offline.
+try {
+    const cov = openCoverage();
+    if (cov.gap) {
+        console.log(
+            `   [LEDGER] Coverage gap recorded: ${cov.gap.payload.gapFrom} → ${cov.gap.payload.gapUntil} ` +
+                `(${cov.gap.payload.boundary}). CAIRN cannot speak for that interval.`,
+        );
+    }
+} catch (e) {
+    console.warn('   [LEDGER] Coverage not opened:', e.message);
+}
+
 // Keep track of the TTS initialization promise so we can explicitly await it later
 console.log(' Warm-loading Kokoro-82M TTS engine...');
 const ttsInitPromise = initTTS();
@@ -4730,6 +4755,12 @@ const wss = new WebSocketServer({
     },
 });
 global.wss = wss;
+// ── ATTACHED HERE, AND NOT WHERE THE HANDLER IS WRITTEN ─────────────────────
+// It used to be attached 1,600 lines below, after the startup model probe. For
+// those seconds a console could connect, be sent an approval prompt and answer
+// it, and nobody was listening: the prompt closed, and the call waited five
+// minutes to be refused. Found 2026-12-28; `tests/console_answers_at_startup`.
+wss.on('connection', onConsoleConnection);
 
 let warmupHistory = [];
 let warmupStartState = null;
@@ -4859,28 +4890,6 @@ try {
 initEventHandlers(broadcastToAll);
 initProactiveDaemon(broadcastToAll);
 initLedgerVerification();
-
-// ── COVERAGE (ADR-0019 §5) ──────────────────────────────────────────────────
-// Opened here, and this is as early as the ledger is usable. It writes the gap
-// record for whatever interval preceded this start, so the boundary is in the
-// chain BEFORE any decision this run produces — a gap recorded after the first
-// decision of the new run would sit in the wrong place in the timeline and imply
-// coverage it did not have.
-//
-// A failure to open coverage must not stop the server. Refusing to start because
-// the audit trail could not record its own boundary would take governance
-// offline to protect a note about governance being offline.
-try {
-    const cov = openCoverage();
-    if (cov.gap) {
-        console.log(
-            `   [LEDGER] Coverage gap recorded: ${cov.gap.payload.gapFrom} → ${cov.gap.payload.gapUntil} ` +
-                `(${cov.gap.payload.boundary}). CAIRN cannot speak for that interval.`,
-        );
-    }
-} catch (e) {
-    console.warn('   [LEDGER] Coverage not opened:', e.message);
-}
 
 initEvidenceStalenessWatch();
 initPersistentDaemons();
@@ -6353,7 +6362,7 @@ app.post('/api/events/post', async (req, res) => {
     }
 });
 
-wss.on('connection', (ws) => {
+function onConsoleConnection(ws) {
     ws.send(JSON.stringify({ type: 'log', message: ` Connected to V2 Console...` }));
 
     // Where inference resolved to, first — the splash reads it while the warmup
@@ -6411,7 +6420,7 @@ wss.on('connection', (ws) => {
             console.error('[WS] Failed to parse message:', e.message);
         }
     });
-});
+}
 
 // ── OpenAI-compatible surface ────────────────────────────────────────────────
 // Registered AFTER the session-token middleware above, deliberately. That
