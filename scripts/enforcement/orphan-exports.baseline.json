@@ -4,7 +4,6 @@
   "src/contracts/decisionSchemas.js:TASK_PLAN_SCHEMA",
   "src/economics/meter.js:priceSheetSource",
   "src/fleet/benchmarkPlausibility.js:costAxis",
-  "src/fleet/harness.js:_getRealExecuteTool",
   "src/fleet/index.js:warmModel",
   "src/forge/detectLanguage.js:detectorKnownLanguages",
   "src/gateway/mcpClient.js:GatewayClient",
