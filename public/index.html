@@ -1315,6 +1315,48 @@
                         <img class="nav-icon" src="assets/pillars/beacon/beacon-mark.svg" alt="" aria-hidden="true" />
                         Command Centre
                     </button>
+                    <!--
+                        Added 2026-08-16. The product is called CAIRN Trust
+                        Fabric and trust had no place in its own navigation — it
+                        lived behind a button in the telemetry strip and in cards
+                        buried in Settings. This is the single largest gap the
+                        external review found, and it is not a naming issue.
+
+                        Moved from seventh to second on 2026-12-28: a record
+                        anybody can check is what this product has that a chat
+                        window does not, and it sat below the script vault.
+
+                        Every item inside is backed by something that already
+                        exists. A "Trust Graph" was proposed and is NOT here,
+                        because nothing implements one and a menu entry leading
+                        to an empty panel is indistinguishable from a broken one.
+                    -->
+                    <button
+                        class="nav-btn"
+                        data-target="trust-view"
+                        title="What CAIRN did, how well it checked it, and what left this machine."
+                    >
+                        <img class="nav-icon" src="assets/pillars/compass/compass-mark.svg" alt="" aria-hidden="true" />
+                        Trust &amp; Audit
+                    </button>
+                    <button
+                        id="nav-btn-capabilities"
+                        class="nav-btn"
+                        data-target="tools-view"
+                        title="Everything CAIRN is allowed to do, and what needs your approval first."
+                    >
+                        <img class="nav-icon" src="assets/pillars/cairn/cairn-mark.svg" alt="" aria-hidden="true" />
+                        Capabilities
+                    </button>
+                    <button
+                        class="nav-btn"
+                        data-target="vault-view"
+                        title="Scripts CAIRN has written and saved for you to run again."
+                    >
+                        <img class="nav-icon" src="assets/pillars/forge/forge-mark.svg" alt="" aria-hidden="true" />
+                        Automations
+                    </button>
+                    <p class="nav-group">Set up and run</p>
                     <button
                         class="nav-btn"
                         data-target="models-view"
@@ -1325,11 +1367,11 @@
                     </button>
                     <button
                         class="nav-btn"
-                        data-target="vault-view"
-                        title="Scripts CAIRN has written and saved for you to run again."
+                        data-target="connectors-view"
+                        title="Sources CAIRN can read from and remember — files, notes and connected services."
                     >
-                        <img class="nav-icon" src="assets/pillars/forge/forge-mark.svg" alt="" aria-hidden="true" />
-                        Automations
+                        <img class="nav-icon" src="assets/pillars/atlas/atlas-mark.svg" alt="" aria-hidden="true" />
+                        ATLAS Connectors
                     </button>
                     <button
                         class="nav-btn"
@@ -1355,43 +1397,6 @@
                             "
                             >0</span
                         >
-                    </button>
-                    <button
-                        id="nav-btn-capabilities"
-                        class="nav-btn"
-                        data-target="tools-view"
-                        title="Everything CAIRN is allowed to do, and what needs your approval first."
-                    >
-                        <img class="nav-icon" src="assets/pillars/cairn/cairn-mark.svg" alt="" aria-hidden="true" />
-                        Capabilities
-                    </button>
-                    <button
-                        class="nav-btn"
-                        data-target="connectors-view"
-                        title="Sources CAIRN can read from and remember — files, notes and connected services."
-                    >
-                        <img class="nav-icon" src="assets/pillars/atlas/atlas-mark.svg" alt="" aria-hidden="true" />
-                        ATLAS Connectors
-                    </button>
-                    <!--
-                        Added 2026-08-16. The product is called CAIRN Trust
-                        Fabric and trust had no place in its own navigation — it
-                        lived behind a button in the telemetry strip and in cards
-                        buried in Settings. This is the single largest gap the
-                        external review found, and it is not a naming issue.
-
-                        Every item inside is backed by something that already
-                        exists. A "Trust Graph" was proposed and is NOT here,
-                        because nothing implements one and a menu entry leading
-                        to an empty panel is indistinguishable from a broken one.
-                    -->
-                    <button
-                        class="nav-btn"
-                        data-target="trust-view"
-                        title="What CAIRN did, how well it checked it, and what left this machine."
-                    >
-                        <img class="nav-icon" src="assets/pillars/compass/compass-mark.svg" alt="" aria-hidden="true" />
-                        Trust &amp; Audit
                     </button>
                     <button
                         class="nav-btn"
@@ -1544,7 +1549,8 @@
                         class="telemetry-header"
                         style="
                             display: flex;
-                            gap: 1.25rem;
+                            flex-wrap: wrap;
+                            gap: 0.6rem 1.25rem;
                             padding: 0.6rem 1.25rem;
                             font-family: var(--font-sans);
                             align-items: center;
@@ -2286,8 +2292,8 @@
                 <section id="trust-view" class="view-section">
                     <h2 class="section-title">Trust &amp; Audit</h2>
                     <p class="section-description">
-                        What CAIRN did, how well it checked it, what it was allowed to do, and what left this machine.
-                        Everything here is measured from the running system.
+                        Every action CAIRN was asked to take, whether it was allowed, and why. Each record is chained to
+                        the one before it, so a change shows.
                     </p>
 
                     <!--
@@ -2313,10 +2319,59 @@
                         </div>
                     </div>
 
+                    <!--
+                        THE RECORD LEADS. Everything below it describes the record;
+                        until 2026-12-28 nothing on this page showed it, only a
+                        count and the current conversation.
+                    -->
+                    <div class="setting-card trust-card record-card">
+                        <div class="trust-card-head">
+                            <h3>The record</h3>
+                            <span class="record-count" id="record-count" aria-live="polite"></span>
+                        </div>
+                        <div class="record-tools">
+                            <div class="record-filters" role="group" aria-label="Show">
+                                <button class="action-btn record-filter" data-show="all" aria-pressed="true">
+                                    Everything
+                                </button>
+                                <button class="action-btn record-filter" data-show="refused" aria-pressed="false">
+                                    Refused
+                                </button>
+                                <button class="action-btn record-filter" data-show="high-risk" aria-pressed="false">
+                                    High risk
+                                </button>
+                                <button class="action-btn record-filter" data-show="gaps" aria-pressed="false">
+                                    Gaps
+                                </button>
+                            </div>
+                            <input
+                                type="search"
+                                id="record-search"
+                                class="record-search"
+                                placeholder="Search tools, people and reasons"
+                                aria-label="Search the record"
+                            />
+                        </div>
+                        <div class="record-list" id="record-list"></div>
+                        <button class="action-btn record-older" id="record-older" hidden>Show older records</button>
+                    </div>
+
+                    <div class="setting-card trust-card record-card">
+                        <div class="trust-card-head">
+                            <h3>Other coding agents</h3>
+                            <span class="trust-chip is-unknown" id="agents-chip">Reading</span>
+                        </div>
+                        <p class="trust-card-lede">
+                            Sessions recorded by CAIRN Trace, from agents that run their own tools outside CAIRN. CAIRN
+                            did not approve these actions; it can show you them, and what the record missed.
+                        </p>
+                        <div class="record-list" id="agents-list"></div>
+                    </div>
+
                     <div class="trust-grid">
                         <div class="setting-card trust-card">
                             <div class="trust-card-head">
-                                <h3>Audit trace</h3>
+                                <h3>This conversation</h3>
                                 <span class="trust-chip is-unknown" id="trust-audit-chip">Reading</span>
                             </div>
                             <!-- ── THE SCOPE IS IN THE SENTENCE, DELIBERATELY ──────────────
@@ -2333,7 +2388,7 @@
                             <p class="trust-card-lede">
                                 Every decision CAIRN took in this conversation, in order, with the reasoning that
                                 produced it. Nothing here is written by a model after the fact. Earlier conversations
-                                are in the ledger and in the full trace.
+                                are in the record above.
                             </p>
                             <!-- The three most recent entries, so the card shows the
                                  thing it is describing rather than describing it. -->
@@ -4539,6 +4594,7 @@
 
         <script src="speech.js"></script>
         <script src="components/index.js"></script>
+        <script src="components/record.js"></script>
         <script>
             // ── Global Control Panel Action Handlers ──────────────────────────────────
             window._refreshFleet = async function () {
@@ -6292,7 +6348,7 @@
                         const total = Number(a.totalDecisions || 0);
                         chip(
                             'trust-activity-chip',
-                            total ? `${total.toLocaleString()} decisions` : 'Nothing recorded yet',
+                            total ? `${total.toLocaleString()} records` : 'Nothing recorded yet',
                             total ? 'ok' : 'unknown',
                         );
 
@@ -6309,7 +6365,7 @@
                                 .join(', ');
 
                             lines.push(
-                                `${Number(a.refused || 0).toLocaleString()} refused, ${total.toLocaleString()} recorded in total. Every one of them, permitted or refused, is in the ledger.`,
+                                `${Number(a.refused || 0).toLocaleString()} refused, ${total.toLocaleString()} recorded in total. Every call, permitted or refused, is in the ledger, with what a person answered and how it ended.`,
                             );
                             if (riskLine) {
                                 lines.push(`Static risk assessed on each: ${riskLine}.`);
@@ -8205,11 +8261,11 @@
                                     margin-bottom: 0.5rem;
                                 "
                             >
-                                <i class="fas fa-key"></i> Gemini API Key Required for Cloud Intelligence
+                                <i class="fas fa-key"></i> Optional: a Gemini key, for cloud models
                             </div>
                             <p style="font-size: var(--text-sm); color: #94a3b8; margin: 0 0 0.75rem 0">
-                                CAIRN uses Google Gemini for fleet negotiation, SOTA scan, and cloud reasoning. Get a
-                                free key at
+                                CAIRN runs on local models without one. With a key, it can also send work you choose to
+                                Google's models. Get a key at
                                 <a
                                     href="#"
                                     onclick="window._openExternalLink('https://aistudio.google.com/app/apikey')"

@@ -171,6 +171,10 @@ describe('an exported bundle is complete and internally consistent', () => {
             .filter(Boolean);
 
         expect(manifest.counts.decisions).toBe(ledgerLines.length);
+        // A person's answer and a call's ending are ledger records and not decisions.
+        const kinds = ledgerLines.map((l) => JSON.parse(l).payload?.kind);
+        expect(manifest.counts.humanAnswers).toBe(kinds.filter((k) => k === 'human-decision').length);
+        expect(manifest.counts.callOutcomes).toBe(kinds.filter((k) => k === 'call-outcome').length);
         expect(manifest.bundleVersion).toBe(1);
         expect(manifest.reason).toBe('Suite: completeness');
     });

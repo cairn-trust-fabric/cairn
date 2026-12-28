@@ -23,6 +23,7 @@
 import { toolDefinitions } from '../../tools/definitions.js';
 import { executeTool as executeNativeTool } from '../../tools/executor.js';
 import { authorizeAction, formatDenial } from '../trust/governanceGate.js';
+import { recordNotRun, withCallRecord } from '../trust/callRecord.js';
 import { startSpan } from '../observability/telemetry.js';
 import { getVaultIndex } from '../vault/vaultIndex.js';
 import { getTurnIntent } from '../orchestrator/turnIntent.js';
@@ -332,6 +333,12 @@ class ToolRegistry {
             } catch {
                 /* never let bookkeeping change the outcome of a refusal */
             }
+            await recordNotRun({
+                tool: name,
+                sessionId,
+                gateRecord: authz.decisionId,
+                reason: contract.reason,
+            });
             return contract.message;
         }
 
@@ -361,6 +368,12 @@ class ToolRegistry {
             } catch {
                 /* never let bookkeeping change the outcome of a refusal */
             }
+            await recordNotRun({
+                tool: name,
+                sessionId,
+                gateRecord: authz.decisionId,
+                reason: effect.reason,
+            });
             return effect.message;
         }
 
@@ -378,7 +391,10 @@ class ToolRegistry {
             },
         });
         try {
-            const result = await this.#dispatch(name, args, chatHistory, broadcastMsg, sessionId, client);
+            const result = await withCallRecord(
+                { tool: name, sessionId, gateRecord: authz.decisionId ?? null },
+                () => this.#dispatch(name, args, chatHistory, broadcastMsg, sessionId, client),
+            );
             // Recorded only on a completed dispatch. A retrieval that threw looked
             // nothing up, and counting it would let a failed search stand in as
             // grounding for a claim nothing established.

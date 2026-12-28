@@ -213,7 +213,9 @@ describe('Retrieval is recorded at the gate, so every route counts', () => {
         // up, and counting it would let it stand in as grounding for a claim nothing
         // established.
         const push = code.indexOf('turnRetrievals.push(name)');
-        const dispatch = code.indexOf('await this.#dispatch(');
+        // Inside `await withCallRecord(...)` since 2026-12-28, which returns only when it does.
+        expect(code).toContain('const result = await withCallRecord(');
+        const dispatch = code.indexOf('() => this.#dispatch(');
         expect(push).toBeGreaterThan(-1);
         expect(dispatch).toBeGreaterThan(-1);
         expect(dispatch).toBeLessThan(push);

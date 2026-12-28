@@ -202,10 +202,10 @@ ${GIT_SHA ? `Built from commit \`${GIT_SHA}\`.` : 'No commit was recorded for th
 ${dirtyNote}
 ## Windows will warn you about this download
 
-It will say **"Windows protected your PC"**. macOS will refuse the first launch.
+It will say **"Windows protected your PC"**. There is no macOS build.
 
 That is expected, and you should know why before you decide what to do about it.
-Those checks look for a code-signing certificate issued by a certificate
+The check looks for a code-signing certificate issued by a certificate
 authority. CAIRN does not have one yet — it is a recurring cost that has not been
 taken on. The warning means "this publisher has not paid for an identity check",
 not "this file is dangerous", and the two are easy to confuse because the wording
@@ -263,9 +263,9 @@ again and re-run the verifier.
 See the release notes on the download page:
 https://github.com/cairn-trust-fabric/cairn/releases/tag/${VERSION}
 
-(This pointed at \`CHANGELOG.md\` until 2.1.1. That file is in the source
-repository — it is not in this download and not in the public repository, so the
-instruction named something the reader could not reach.)
+The full history is in \`CHANGELOG.md\` in the public repository, which since
+2.11.0 also holds the Apache 2.0 source this release is built from:
+https://github.com/cairn-trust-fabric/cairn
 `;
 
     await fs.writeFile(path.join(DIST, 'RELEASE.md'), md, 'utf8');

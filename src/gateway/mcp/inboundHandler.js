@@ -39,6 +39,8 @@
  *    path — ADR-0019 §2, the constraint that must survive every change here.
  */
 
+import { recordInboundRefusal } from '../../trust/callRecord.js';
+
 /**
  * @param {object} input
  * @param {string} input.clientName   the name the caller claims
@@ -68,6 +70,9 @@ export async function callInboundTool({
     // Narrows what may reach the gate; the gate is still what authorises.
     const permitted = clientMayCall(client, name);
     if (!permitted.allowed) {
+        // Until 2026-12-28 this left no record at all: the gate writes one, and the call never
+        // reached the gate. An unknown agent trying the door is worth more to a reader than most.
+        await recordInboundRefusal({ clientName, tool: name, reason: permitted.reason });
         return { status: 403, body: { error: permitted.reason, denied: true } };
     }
 
@@ -78,6 +83,11 @@ export async function callInboundTool({
         const { consume, rateLimitRefusal } = await import('./inboundRateLimit.js');
         const budget = consume(client);
         if (!budget.allowed) {
+            await recordInboundRefusal({
+                clientName: client.name,
+                tool: name,
+                reason: 'This client is over the number of calls a minute it is allowed.',
+            });
             const refusal = rateLimitRefusal({
                 retryAfterMs: budget.retryAfterMs,
                 limit: budget.limit,

@@ -4,7 +4,7 @@
 
 <img src="cairn-logo.png" alt="CAIRN Trust Fabric" width="460">
 
-### The Enterprise Trust Fabric — Secure • Orchestrate • Automate
+### An open source audit trail for AI agents
 
 [![Release](https://img.shields.io/badge/Release-v2.11.1-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Containers-14C8A6?style=flat-square)](https://cairnetp.com)
@@ -13,59 +13,86 @@
 [![Licence](https://img.shields.io/badge/Licence-Apache--2.0-F5A623?style=flat-square)](LICENSE)
 [![Website](https://img.shields.io/badge/Website-cairnetp.com-blue?style=flat-square)](https://cairnetp.com)
 
-**We help organisations trust AI.**  
-CAIRN inserts a deterministic governance and dual-runtime verification plane between enterprise user intent and autonomous model execution.
+**What did your AI agent actually do? CAIRN keeps a record you can check.**
 
-[Download Releases](https://github.com/cairn-trust-fabric/cairn/releases/latest) • [Website & Platform](https://cairnetp.com) • [Architecture](https://cairnetp.com/#architecture) • [Compliance Mappings](https://cairnetp.com/compliance.html) • [Licensing & Deployment](https://cairnetp.com/licensing.html)
+[Try it in a minute](#try-it-in-a-minute) • [Download](https://github.com/cairn-trust-fabric/cairn/releases/latest) • [Website](https://cairnetp.com) • [What it does not do](#what-it-does-not-do)
 
 ---
 
 </div>
 
-## About CAIRN Trust Fabric
+An audit trail for an AI agent has to answer two questions.
 
-**CAIRN Trust Fabric** is an enterprise-grade governance and execution plane designed to bring deterministic control, tamper-evident records, and isolated execution to artificial intelligence systems.
+**Has the record been changed?** Each record carries the hash of the one before it, so an edit, a removal or a
+reordering shows. The rule is short enough to check with a program you write yourself.
 
-As organisations deploy autonomous AI agents, coding copilots, and multi-model workflows, they encounter a critical structural problem: **probabilistic language models cannot guarantee safety, idempotency, or policy adherence at runtime**. 
+**Did the record miss anything?** A hash chain cannot say. CAIRN records the periods it was not running. For Claude
+Code, CAIRN Trace also compares its record with the agent's own transcript and names each tool call that is in one
+and not the other.
 
-CAIRN resolves this by placing a deterministic intermediary layer in front of the runtime — every tool invocation enters it before it runs:
-* **Default-Deny Ingress**: Intercepts every tool invocation, shell command, code execution request, and outbound network attempt before host exposure.
-* **Dual-Runtime Hardware Sandboxes**: Dispatches unverified workloads into ephemeral Linux Docker containers or native Windows Sandbox Hyper-V micro-VMs.
-* **Tiered Assurance Verification**: Evaluates actions across a structured 6-tier ladder from unverified strings to deterministic, repeatable outcomes.
-* **Cryptographic Decision Ledgers**: Produces tamper-evident audit trails with SHA-256 decision records, exportable as a bundle your auditor can verify without running CAIRN.
-* **Evidence across several machines**: Each machine signs its own bundle; a standalone reader checks every one independently and reports across them. There is no collector and no central database — see below.
+## Try it in a minute
 
----
+[CAIRN Trace](tools/cairn-trace/) is one file with no dependencies. It needs Node 20 or later, and nothing leaves
+your machine.
 
-## The 4-Tier Cairn Trust Architecture
+```bash
+git clone https://github.com/cairn-trust-fabric/cairn
+node cairn/tools/cairn-trace/cairn-trace.mjs demo     # made-up events, in a temporary folder
 
-The stacked cairn mark represents the 4-tier execution architecture:
-
-```
-         +---------------------------------------+
-         |         1. INTENT LAYER (Top)         |  Schema Validation & AST Parsing
-         +-------------------+-------------------+
-                             |
-                             v
-         +---------------------------------------+
-         |         2. GOVERNANCE LAYER           |  Autonomy Ceilings, Egress Gate & ACLs
-         +-------------------+-------------------+
-                             |
-                             v
-         +---------------------------------------+
-         |         3. EXECUTION LAYER            |  Dual Sandboxes (Docker / WinVM)
-         +-------------------+-------------------+
-                             |
-                             v
-         +---------------------------------------+
-         |      4. EVIDENCE LAYER (Base)         |  SHA-256 Decision Ledger & SIEM
-         +---------------------------------------+
+# then, from the project you use Claude Code in, with the path to your clone:
+node <path>/cairn/tools/cairn-trace/cairn-trace.mjs install --write
 ```
 
-1. **Tier 1: Intent & Ingress Gate** — Ingests user and agent intent, validates parameter schemas and parses any code a call carries, before the call reaches a tool. It does not filter prompt injection: it decides on the action an agent proposes, whatever prompt produced it.
-2. **Tier 2: Policy & Governance Engine** — Evaluates signed organisational policy, applying credential redaction, egress domain allow-listing, and operator-declared autonomy ceilings. On 2.10.6 a decision that runs no code measured **0.22–0.29 ms (p50)**, reaching about 2.9 ms at the 99th percentile when the ledger checkpoints — see [validation/](validation/) to re-take it. Role-based access control is **not built** — it arrives in v3.0, and identity today is the operating-system user.
-3. **Tier 3: Isolated Execution** — Runs code in a Docker container with no network and a read-only filesystem, or in Windows Sandbox, where either is present. Where neither is, the result is recorded as static checks only.
-4. **Tier 4: Evidence Ledger** — Writes hash-chained SHA-256 decision records — an edit breaks the chain unless every later hash is recomputed — and exports them as a bundle (signable with Ed25519) and JSONL a log pipeline can ingest.
+This is a real Claude Code session, driven by a scripted model. We removed one file write from the record and rebuilt
+every hash after it:
+
+```
+$ cairn-trace verify
+UNCHANGED. 25 records, every hash recomputed and every link followed.
+
+$ cairn-trace check
+  THE TWO DISAGREE.
+  1 call the agent made that the record does not have:
+    - Write: …/out.txt  [toolu_write]
+```
+
+## Two tools
+
+| | [CAIRN Trace](tools/cairn-trace/) | The CAIRN application |
+| --- | --- | --- |
+| **Use it to** | record an agent you already run | run agents behind a gate |
+| **Records** | each tool call, and how it finished | what was asked, what was decided and why, who answered, how it ended |
+| **Can refuse a call** | no (`--strict` stops a call it cannot record) | yes, before the tool runs |
+| **Checks for missed calls** | yes, for Claude Code | records when it was not running |
+| **Install** | one file | Windows or Linux desktop app, or a container |
+
+## What the application does
+
+1. **Decides.** Each tool call that enters CAIRN's registry is checked before it runs, against permissions, policy
+   and what the code in it would do. What it cannot classify needs a person's approval.
+2. **Asks.** When a person has to approve, their answer is recorded. No answer in five minutes is a refusal.
+3. **Contains.** Code can run in Docker with no network and a read-only filesystem, or in Windows Sandbox. Where
+   neither is present, the result is recorded as static checks only.
+4. **Records.** The decision, the answer and the ending are linked records in one hash chain, which you can search
+   under **Trust & Audit**.
+5. **Exports.** An evidence bundle that a reviewer can check without CAIRN. Turned on by a paid licence in the
+   official builds.
+
+A decision that runs no code measured **0.23–0.30 ms (p50)** on 2.11.1, and about 3.1 ms at the 99th percentile. That
+is the decision only. [Re-take the measurement](validation/).
+
+## What it does not do
+
+- **It is tamper-evident, not tamper-proof.** Somebody with write access who rebuilds the whole chain leaves one that
+  verifies. A hash, a copy or a timestamp kept elsewhere is what reveals that.
+- **It cannot prove a record is complete.** `check` compares two files, and a person could change both.
+- **CAIRN Trace has been run inside Claude Code on Windows.** Its Codex and Cursor support is written from their
+  documentation and has not been run inside them.
+- **It does not filter prompt injection.** It decides on the action an agent proposes, whatever prompt produced it.
+- **It does not make you compliant with anything,** and holds no certification. It gives you evidence.
+- **Role-based access control is not built.** Identity is the operating-system user.
+
+The [claims register](docs/CLAIMS.md) lists each claim with its test and its limit.
 
 ---
 
@@ -92,7 +119,7 @@ install nothing has cleared it.
 
 ---
 
-## Quickstart
+## Install the application
 
 1. **Download the latest release** from [GitHub Releases](https://github.com/cairn-trust-fabric/cairn/releases/latest). Take the installer, `SHA256SUMS.txt`, `SHA256SUMS.txt.sig` and `verify-release.cjs`.
 
@@ -127,9 +154,7 @@ install nothing has cleared it.
 
 ### Building from source
 
-The source in this repository is what **2.11.1** is built from. 2.11.0 was the
-first release under Apache 2.0, in which the GitHub connector, skills authoring, the inbound MCP
-gateway and unlimited MCP servers are part of the free edition. A build records
+2.11.0 was the first release under Apache 2.0. A build records
 the commit it came from, so a build of your own does not pass itself off as a
 published release.
 
@@ -302,7 +327,7 @@ or custom LLM sandbox integrations:
 
 <div align="center">
 
-**CAIRN Trust Fabric** • *Secure • Orchestrate • Automate*  
+**CAIRN Trust Fabric** • *an open source audit trail for AI agents*  
 (c) 2026 CAIRN Enterprise Systems. Licensed under [Apache 2.0](LICENSE).
 
 </div>

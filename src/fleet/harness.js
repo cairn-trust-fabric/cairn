@@ -215,6 +215,39 @@ function isRealTool(name) {
     return KNOWN_TOOL_NAMES.has(name) || suiteDeclaredTools.has(name);
 }
 
+/**
+ * ── THE MOCKS ANSWER THE BENCHMARK, AND NOBODY ELSE ─────────────────────────
+ *
+ * This assigned `mockExecuteTool` to the shared registry for the whole run. A
+ * run happens by itself on a first start and can last many minutes, and for all
+ * of it EVERY caller got a mock: found 2026-12-28 when an external agent asked
+ * for `calculate` and was told that the benchmark does not evaluate expressions.
+ * `save_script` told a real operator "Accepted" and saved nothing. None of those
+ * calls met the gate, and none left a record.
+ *
+ * Now the swap asks who is calling. Anything outside the benchmark's own async
+ * context gets the real executor, gate and record included.
+ */
+const benchmarkScope = new AsyncLocalStorage();
+let benchmarksRunning = 0;
+
+function executeToolDuringBenchmark(name, args, ...rest) {
+    return benchmarkScope.getStore() ? mockExecuteTool(name, args) : realExecuteTool(name, args, ...rest);
+}
+
+/** Run `work` with the mocks in place for it, and only for it. */
+export async function withMockedTools(work) {
+    benchmarksRunning += 1;
+    toolRegistry.executeTool = executeToolDuringBenchmark;
+    try {
+        return await benchmarkScope.run(true, work);
+    } finally {
+        benchmarksRunning -= 1;
+        // Two runs can overlap, and the first to finish must not unmock the second.
+        if (benchmarksRunning === 0) toolRegistry.executeTool = realExecuteTool;
+    }
+}
+
 async function mockExecuteTool(name, args) {
     // The generic branch echoes arguments back, which genuinely helps a
     // multi-step agent carry state between calls. It is also the thing most
@@ -960,246 +993,241 @@ async function runCorrectnessTasks(model, tasks, broadcastMsg, abortSignal, mode
     return results;
 }
 
-export async function runFleetHarness(
+export async function runFleetHarness(...args) {
+    return withMockedTools(() => runFleetHarnessMocked(...args));
+}
+
+async function runFleetHarnessMocked(
     broadcastMsg,
     abortSignal = null,
     { onlyModels = null, rapid = false, persist = true, enforceHermetic = true } = {},
 ) {
-    toolRegistry.executeTool = mockExecuteTool;
+    log(
+        broadcastMsg,
+        onlyModels
+            ? ` Starting ${rapid ? 'rapid ' : ''}fleet harness for ${onlyModels.length} model(s): ${onlyModels.join(', ')}`
+            : ` Starting ${rapid ? 'rapid ' : ''}fleet harness (speed + correctness, unified)...`,
+    );
+
+    let tasks = [];
     try {
-        log(
-            broadcastMsg,
-            onlyModels
-                ? ` Starting ${rapid ? 'rapid ' : ''}fleet harness for ${onlyModels.length} model(s): ${onlyModels.join(', ')}`
-                : ` Starting ${rapid ? 'rapid ' : ''}fleet harness (speed + correctness, unified)...`,
-        );
-
-        let tasks = [];
-        try {
-            const all = JSON.parse(await fs.readFile(SUITE_PATH, 'utf8'));
-            // Rapid selects by TIER, not by array position. `tasks.slice(0, 2)`
-            // took the first two entries, which are both coding/save_script — so
-            // "rapid" measured coding twice and nothing else, and reported a
-            // cross-domain `scores` object containing one domain. The tier is
-            // declared on the task so reordering the file cannot change what a
-            // rapid run means.
-            tasks = rapid ? all.filter((t) => t.tier === 'rapid') : all;
-            if (rapid && tasks.length === 0) {
-                log(
-                    broadcastMsg,
-                    'No tasks are tagged tier "rapid" in core_benchmarks.json — running speed-only rather than silently substituting the full suite.',
-                );
-            }
-        } catch (e) {
-            log(broadcastMsg, `Could not load core_benchmarks.json: ${e.message} — running speed-only.`);
+        const all = JSON.parse(await fs.readFile(SUITE_PATH, 'utf8'));
+        // Rapid selects by TIER, not by array position. `tasks.slice(0, 2)`
+        // took the first two entries, which are both coding/save_script — so
+        // "rapid" measured coding twice and nothing else, and reported a
+        // cross-domain `scores` object containing one domain. The tier is
+        // declared on the task so reordering the file cannot change what a
+        // rapid run means.
+        tasks = rapid ? all.filter((t) => t.tier === 'rapid') : all;
+        if (rapid && tasks.length === 0) {
+            log(
+                broadcastMsg,
+                'No tasks are tagged tier "rapid" in core_benchmarks.json — running speed-only rather than silently substituting the full suite.',
+            );
         }
-        const suiteTier = rapid ? 'rapid' : 'core';
+    } catch (e) {
+        log(broadcastMsg, `Could not load core_benchmarks.json: ${e.message} — running speed-only.`);
+    }
+    const suiteTier = rapid ? 'rapid' : 'core';
 
-        // Every tool the suite itself names — MCP tools included, which are not in
-        // `toolDefinitions` and would otherwise be judged unknown on a machine
-        // where the MCP servers happen not to be connected. A task that names a
-        // tool has declared it real for this run.
-        suiteDeclaredTools = new Set(
-            tasks.flatMap((t) => [...(t.tools || []), t.expectedTool].filter(Boolean)),
-        );
+    // Every tool the suite itself names — MCP tools included, which are not in
+    // `toolDefinitions` and would otherwise be judged unknown on a machine
+    // where the MCP servers happen not to be connected. A task that names a
+    // tool has declared it real for this run.
+    suiteDeclaredTools = new Set(tasks.flatMap((t) => [...(t.tools || []), t.expectedTool].filter(Boolean)));
 
-        let models = Object.keys(MODEL_REGISTRY);
+    let models = Object.keys(MODEL_REGISTRY);
 
-        if (onlyModels && Array.isArray(onlyModels) && onlyModels.length > 0) {
-            // Exact match FIRST. isModelMatch() runs targets through
-            // normalizeOllamaTag(), whose job is mapping hallucinated/display
-            // model names from SOTA recommendations onto real Ollama tags — but
-            // that table is lossy by design (e.g. `tag.includes('gemma')` returns
-            // 'gemma2:9b' for ANY gemma). Applying it to names that are already
-            // real, installed registry keys corrupts them: asking to benchmark
-            // gemma2:2b also dragged in gemma2:9b, so a "2 model" run silently
-            // became a 3+ model run. Normalisation is now only a fallback for
-            // targets that aren't already genuine registry keys.
-            const registryKeys = Object.keys(MODEL_REGISTRY);
-            const matched = new Set();
+    if (onlyModels && Array.isArray(onlyModels) && onlyModels.length > 0) {
+        // Exact match FIRST. isModelMatch() runs targets through
+        // normalizeOllamaTag(), whose job is mapping hallucinated/display
+        // model names from SOTA recommendations onto real Ollama tags — but
+        // that table is lossy by design (e.g. `tag.includes('gemma')` returns
+        // 'gemma2:9b' for ANY gemma). Applying it to names that are already
+        // real, installed registry keys corrupts them: asking to benchmark
+        // gemma2:2b also dragged in gemma2:9b, so a "2 model" run silently
+        // became a 3+ model run. Normalisation is now only a fallback for
+        // targets that aren't already genuine registry keys.
+        const registryKeys = Object.keys(MODEL_REGISTRY);
+        const matched = new Set();
 
-            for (const target of onlyModels) {
-                const exact = registryKeys.find((m) => m.toLowerCase() === String(target).toLowerCase());
-                if (exact) {
-                    matched.add(exact);
-                    continue;
-                }
-                // Not a real installed tag — fall back to fuzzy/normalised matching
-                for (const m of registryKeys) {
-                    if (isModelMatch(target, m)) matched.add(m);
-                }
+        for (const target of onlyModels) {
+            const exact = registryKeys.find((m) => m.toLowerCase() === String(target).toLowerCase());
+            if (exact) {
+                matched.add(exact);
+                continue;
             }
-
-            if (matched.size > 0) {
-                models = Array.from(matched);
-            } else {
-                log(
-                    broadcastMsg,
-                    `WARNING None of the requested models (${onlyModels.join(', ')}) were found in Ollama registry. Skipping targeted benchmark.`,
-                );
-                if (broadcastMsg) broadcastMsg({ type: 'benchmark_done' });
-                return {};
+            // Not a real installed tag — fall back to fuzzy/normalised matching
+            for (const m of registryKeys) {
+                if (isModelMatch(target, m)) matched.add(m);
             }
         }
 
-        if (models.length === 0) {
-            log(broadcastMsg, 'No models found in registry. Is Ollama running?');
+        if (matched.size > 0) {
+            models = Array.from(matched);
+        } else {
+            log(
+                broadcastMsg,
+                `WARNING None of the requested models (${onlyModels.join(', ')}) were found in Ollama registry. Skipping targeted benchmark.`,
+            );
             if (broadcastMsg) broadcastMsg({ type: 'benchmark_done' });
             return {};
         }
+    }
 
-        const summary = {};
+    if (models.length === 0) {
+        log(broadcastMsg, 'No models found in registry. Is Ollama running?');
+        if (broadcastMsg) broadcastMsg({ type: 'benchmark_done' });
+        return {};
+    }
 
-        // The guard covers the EVALUATION LOOP only. `fetchWebRecommendations`
-        // below is a deliberate outbound call to Gemini and runs after this is
-        // torn down — a guard that blocked it would be measuring the wrong thing
-        // and would have to be worked around, which is how guards get deleted.
-        const netGuard = enforceHermetic ? installNetworkGuard() : null;
+    const summary = {};
 
-        // ── THE LOOP RUNS INSIDE THE GUARD'S CONTEXT, NOT MERELY WHILE IT
-        //    IS INSTALLED ──────────────────────────────────────────────────
-        // The guard used to refuse every outbound call in the PROCESS for as
-        // long as this loop ran, so an operator chatting during a benchmark got
-        // a message about `toolRegistry.executeTool` instead of an answer. It
-        // now refuses calls made inside this async context, which is every call
-        // the evaluation causes and nothing else. Wrapping is not optional:
-        // outside the context the guard refuses nothing, which is why
-        // `harness_hermeticity.test.js` asserts this call exists.
-        const evaluate = async () => {
-            for (let m = 0; m < models.length; m++) {
-                const model = models[m];
-                if (abortSignal?.aborted) {
-                    log(broadcastMsg, 'Harness cancelled.');
-                    break;
-                }
-                if (model.toLowerCase().includes('embed')) continue;
+    // The guard covers the EVALUATION LOOP only. `fetchWebRecommendations`
+    // below is a deliberate outbound call to Gemini and runs after this is
+    // torn down — a guard that blocked it would be measuring the wrong thing
+    // and would have to be worked around, which is how guards get deleted.
+    const netGuard = enforceHermetic ? installNetworkGuard() : null;
 
-                const meta = MODEL_REGISTRY[model] || {};
-                const { feasible, reason } = isHardwareFeasible(model, meta);
-                if (!feasible) {
-                    log(broadcastMsg, `⏭ Skipping ${model}: ${reason}`);
-                    continue;
-                }
+    // ── THE LOOP RUNS INSIDE THE GUARD'S CONTEXT, NOT MERELY WHILE IT
+    //    IS INSTALLED ──────────────────────────────────────────────────
+    // The guard used to refuse every outbound call in the PROCESS for as
+    // long as this loop ran, so an operator chatting during a benchmark got
+    // a message about `toolRegistry.executeTool` instead of an answer. It
+    // now refuses calls made inside this async context, which is every call
+    // the evaluation causes and nothing else. Wrapping is not optional:
+    // outside the context the guard refuses nothing, which is why
+    // `harness_hermeticity.test.js` asserts this call exists.
+    const evaluate = async () => {
+        for (let m = 0; m < models.length; m++) {
+            const model = models[m];
+            if (abortSignal?.aborted) {
+                log(broadcastMsg, 'Harness cancelled.');
+                break;
+            }
+            if (model.toLowerCase().includes('embed')) continue;
 
+            const meta = MODEL_REGISTRY[model] || {};
+            const { feasible, reason } = isHardwareFeasible(model, meta);
+            if (!feasible) {
+                log(broadcastMsg, `⏭ Skipping ${model}: ${reason}`);
+                continue;
+            }
+
+            progress(broadcastMsg, {
+                model,
+                modelIndex: m + 1,
+                totalModels: models.length,
+                phase: 'speed',
+            });
+            status(broadcastMsg, `Speed probe: ${model}...`);
+            const speed = await runSpeedProbe(model, abortSignal);
+            const tps = speed.tps;
+
+            let correctness = { passed: 0, total: 0, scores: {}, ungradable: [] };
+            if (tasks.length > 0) {
                 progress(broadcastMsg, {
                     model,
                     modelIndex: m + 1,
                     totalModels: models.length,
-                    phase: 'speed',
+                    phase: 'correctness',
                 });
-                status(broadcastMsg, `Speed probe: ${model}...`);
-                const speed = await runSpeedProbe(model, abortSignal);
-                const tps = speed.tps;
+                status(broadcastMsg, `Correctness tasks: ${model}...`);
+                correctness = await runCorrectnessTasks(
+                    model,
+                    tasks,
+                    broadcastMsg,
+                    abortSignal,
+                    m + 1,
+                    models.length,
+                );
+            }
 
-                let correctness = { passed: 0, total: 0, scores: {}, ungradable: [] };
-                if (tasks.length > 0) {
-                    progress(broadcastMsg, {
-                        model,
-                        modelIndex: m + 1,
-                        totalModels: models.length,
-                        phase: 'correctness',
-                    });
-                    status(broadcastMsg, `Correctness tasks: ${model}...`);
-                    correctness = await runCorrectnessTasks(
-                        model,
-                        tasks,
-                        broadcastMsg,
-                        abortSignal,
-                        m + 1,
-                        models.length,
-                    );
-                }
+            // Rule 3: persist right now, not at the end of the whole loop.
+            const benchmarks = await persistModelResult(model, {
+                tps,
+                tpsBasis: speed.basis,
+                tpsReason: speed.reason,
+                suite: suiteTier,
+                correctness,
+                persist,
+            });
+            if (MODEL_REGISTRY[model]) MODEL_REGISTRY[model].benchmarks = benchmarks;
 
-                // Rule 3: persist right now, not at the end of the whole loop.
-                const benchmarks = await persistModelResult(model, {
-                    tps,
-                    tpsBasis: speed.basis,
-                    tpsReason: speed.reason,
-                    suite: suiteTier,
-                    correctness,
-                    persist,
-                });
-                if (MODEL_REGISTRY[model]) MODEL_REGISTRY[model].benchmarks = benchmarks;
+            const passRate =
+                correctness.total > 0 ? ((correctness.passed / correctness.total) * 100).toFixed(0) : 'N/A';
+            // The suite is named in the line, because "80% pass" from two tasks
+            // and from sixteen are different claims and used to print identically.
+            const ungradableNote = correctness.ungradable?.length
+                ? `, ${correctness.ungradable.length} ungradable and excluded`
+                : '';
+            // "0 TPS" used to be printed for a probe that produced nothing,
+            // which reads as a measured zero. A figure that was refused says so.
+            const tpsNote = tps
+                ? `${tps.toFixed(1)} TPS${speed.basis === 'wall_clock' ? ' (includes load time)' : ''}`
+                : 'speed not measured';
+            log(
+                broadcastMsg,
+                `PASS ${model} — ${tpsNote}, ${passRate}% pass (${correctness.passed}/${correctness.total}, ${suiteTier} suite${ungradableNote})`,
+            );
+            // Every failure, named, immediately under the score it produced.
+            // A run that says only "13%" is a number somebody has to trust;
+            // this is the same run saying what it measured. See the comment
+            // beside `results.failures` for the four days of role assignment
+            // that ranked on an unexplained column.
+            for (const f of correctness.failures || []) {
+                log(broadcastMsg, `   FAIL ${f.id} (${f.domain}) — ${f.reason}`);
+            }
+            summary[model] = benchmarks;
+        }
+    };
 
-                const passRate =
-                    correctness.total > 0
-                        ? ((correctness.passed / correctness.total) * 100).toFixed(0)
-                        : 'N/A';
-                // The suite is named in the line, because "80% pass" from two tasks
-                // and from sixteen are different claims and used to print identically.
-                const ungradableNote = correctness.ungradable?.length
-                    ? `, ${correctness.ungradable.length} ungradable and excluded`
-                    : '';
-                // "0 TPS" used to be printed for a probe that produced nothing,
-                // which reads as a measured zero. A figure that was refused says so.
-                const tpsNote = tps
-                    ? `${tps.toFixed(1)} TPS${speed.basis === 'wall_clock' ? ' (includes load time)' : ''}`
-                    : 'speed not measured';
+    try {
+        await (netGuard ? netGuard.run(evaluate) : evaluate());
+    } finally {
+        if (netGuard) {
+            netGuard.restore();
+            if (netGuard.violations.length) {
+                // Reported even though each call already threw at the point of
+                // use, because an agent's own try/catch can swallow the throw
+                // and turn a hermeticity breach into a merely failed task.
                 log(
                     broadcastMsg,
-                    `PASS ${model} — ${tpsNote}, ${passRate}% pass (${correctness.passed}/${correctness.total}, ${suiteTier} suite${ungradableNote})`,
+                    `HERMETICITY BREACH — ${netGuard.violations.length} outbound request(s) attempted during evaluation: ${[...new Set(netGuard.violations)].slice(0, 5).join(', ')}`,
                 );
-                // Every failure, named, immediately under the score it produced.
-                // A run that says only "13%" is a number somebody has to trust;
-                // this is the same run saying what it measured. See the comment
-                // beside `results.failures` for the four days of role assignment
-                // that ranked on an unexplained column.
-                for (const f of correctness.failures || []) {
-                    log(broadcastMsg, `   FAIL ${f.id} (${f.domain}) — ${f.reason}`);
-                }
-                summary[model] = benchmarks;
-            }
-        };
-
-        try {
-            await (netGuard ? netGuard.run(evaluate) : evaluate());
-        } finally {
-            if (netGuard) {
-                netGuard.restore();
-                if (netGuard.violations.length) {
-                    // Reported even though each call already threw at the point of
-                    // use, because an agent's own try/catch can swallow the throw
-                    // and turn a hermeticity breach into a merely failed task.
-                    log(
-                        broadcastMsg,
-                        `HERMETICITY BREACH — ${netGuard.violations.length} outbound request(s) attempted during evaluation: ${[...new Set(netGuard.violations)].slice(0, 5).join(', ')}`,
-                    );
-                }
             }
         }
-
-        try {
-            const { applyFleetState } = await import('./index.js');
-            await applyFleetState();
-        } catch (e) {
-            console.error('[Harness] Failed to apply fleet state:', e.message);
-        }
-
-        // Skip the frontier check for a narrow onlyModels run (trigger 2's
-        // "just benchmark the new ones" case) — src/fleet/lifecycle.js already
-        // makes this exact call separately, once, right after. Avoids firing
-        // the same Gemini call twice in the same boot sequence.
-        if (!onlyModels) {
-            status(broadcastMsg, 'Searching web for SOTA model recommendations...');
-            try {
-                await fetchWebRecommendations(broadcastMsg);
-            } catch (e) {
-                console.error('[Harness] Web recommendation search failed:', e.message);
-            }
-        }
-
-        if (broadcastMsg) {
-            broadcastMsg({ type: 'benchmark_done' });
-            broadcastMsg({
-                type: 'log',
-                message: ' Fleet harness complete — roles recalculated from fresh data.',
-            });
-        }
-
-        return summary;
-    } finally {
-        toolRegistry.executeTool = realExecuteTool;
     }
+
+    try {
+        const { applyFleetState } = await import('./index.js');
+        await applyFleetState();
+    } catch (e) {
+        console.error('[Harness] Failed to apply fleet state:', e.message);
+    }
+
+    // Skip the frontier check for a narrow onlyModels run (trigger 2's
+    // "just benchmark the new ones" case) — src/fleet/lifecycle.js already
+    // makes this exact call separately, once, right after. Avoids firing
+    // the same Gemini call twice in the same boot sequence.
+    if (!onlyModels) {
+        status(broadcastMsg, 'Searching web for SOTA model recommendations...');
+        try {
+            await fetchWebRecommendations(broadcastMsg);
+        } catch (e) {
+            console.error('[Harness] Web recommendation search failed:', e.message);
+        }
+    }
+
+    if (broadcastMsg) {
+        broadcastMsg({ type: 'benchmark_done' });
+        broadcastMsg({
+            type: 'log',
+            message: ' Fleet harness complete — roles recalculated from fresh data.',
+        });
+    }
+
+    return summary;
 }
 
 // Defined in modelLibrary.js, the light module the advisor can import without

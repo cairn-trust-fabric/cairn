@@ -451,7 +451,7 @@ that cannot be downloaded:
 | `data/site-metrics.json` | `measuredAgainst`, and any figure whose basis names a version. **Re-measure — do not edit the number.** `validation/` is the published method and the point is that you did not have to be believed |
 | `index.html` | the hero figure (`check-metrics.mjs` fails if it disagrees with the file above), the prose that names the version, and the verifier sample block's filenames |
 | `llms-full.txt` | the `describing release` header and the performance section. This is the file an assistant repeats to a buyer verbatim |
-| distribution `validation/README.md` | `Applies to:`, the release link, the `.deb` hash, and a column for the new result beside the old one |
+| distribution `validation/README.md` | `Applies to:`, the release link, the `.deb` hash, and a column for the new result beside the old one. **The hash is checked:** `npm run check:releases` compares it with the named release's own `SHA256SUMS.txt` and fails on an `Applies to:` older than the latest published release. It quoted 2.10.17's `.deb` through 2.10.18 and 2.11.0 before that check existed |
 
 **Do not restamp a record so it matches a later release.** `receipt.html` and
 `evidence/` carry a real exported bundle; `check-receipt.mjs` holds the page to

@@ -126,6 +126,16 @@ function existingColumns(db, table = 'decision_ledger') {
  * SQLite ALTER TABLE ADD COLUMN cannot add a UNIQUE/NOT NULL-without-default
  * column, so new columns carry defaults and existing rows are marked legacy.
  */
+/**
+ * The gate record that a later record belongs to (`src/trust/callRecord.js`), or
+ * NULL. `json_valid` first: a malformed payload would otherwise make the index
+ * reject the INSERT, and an index must never be able to stop a record being kept.
+ */
+const GATE_RECORD = "CASE WHEN json_valid(payload) THEN json_extract(payload,'$.gateRecord') END";
+
+/** How a call can have been stopped, whether by the gate or after it. */
+const STOPPED = "('REJECTED','DENIED','REFUSED','DECLINED','NOT_RUN')";
+
 export function initLedger() {
     if (_initialised) return;
     initDb();
@@ -162,6 +172,7 @@ export function initLedger() {
     db.exec(`
  CREATE INDEX IF NOT EXISTS idx_ledger_trace ON decision_ledger(trace_id);
  CREATE INDEX IF NOT EXISTS idx_ledger_time ON decision_ledger(timestamp);
+ CREATE INDEX IF NOT EXISTS idx_ledger_gate_record ON decision_ledger(${GATE_RECORD});
     `);
 
     // ── CHECKPOINTS (ADR-0020) ──────────────────────────────────────────────
@@ -906,6 +917,17 @@ export function runFullVerification() {
     return result;
 }
 
+/**
+ * Does this one record still match its own hash? Says nothing about its
+ * neighbours: that is `verifyChain`. Uses the one definition of the hashed bytes.
+ * `null` for a record from before chaining, which has no hash to match.
+ */
+export function recordMatchesItsHash(record) {
+    const { hash, prevHash, ...body } = record;
+    if (!prevHash || prevHash === LEGACY_MARKER) return null;
+    return hashPayload(prevHash, body) === hash;
+}
+
 export function getDecision(id) {
     initLedger();
     const row = getDb().prepare('SELECT * FROM decision_ledger WHERE id = ?').get(id);
@@ -930,6 +952,70 @@ export function listDecisions({ traceId = null, outcome = null, limit = 100 } = 
         .prepare(sql)
         .all(...params)
         .map((r) => ({ ...rowToBody(r), prevHash: r.prev_hash, hash: r.hash }));
+}
+
+/**
+ * One page of the whole ledger, newest first, across every conversation.
+ *
+ * An entry is a call or an event. The records that say what became of a call come
+ * back WITH it, in `after`, and not as entries of their own: three rows for one
+ * call would bury the one a reader is looking for.
+ *
+ * Pages by rowid and not by offset: records are appended while somebody reads,
+ * and an offset would then show one twice. `total`, `entries` and `matching` come
+ * back together so a filtered page cannot be read as the whole record.
+ */
+export function browseDecisions({ before = null, limit = 50, show = 'all', q = '' } = {}) {
+    initLedger();
+    const where = [`${GATE_RECORD} IS NULL`];
+    const params = [];
+    if (show === 'refused') {
+        where.push(
+            `(outcome IN ${STOPPED} OR id IN (SELECT ${GATE_RECORD} FROM decision_ledger
+              WHERE ${GATE_RECORD} IS NOT NULL AND outcome IN ${STOPPED}))`,
+        );
+    } else if (show === 'high-risk') {
+        where.push("json_valid(payload) AND json_extract(payload,'$.risk') IN ('HIGH','CRITICAL')");
+    } else if (show === 'gaps') where.push("outcome = 'NOT_OBSERVED'");
+    else if (show !== 'all') throw new Error(`"${show}" is not a filter this knows`);
+    const text = String(q || '').trim();
+    if (text) {
+        const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+        where.push(
+            "(decision LIKE ? ESCAPE '\\' OR reasoning LIKE ? ESCAPE '\\' OR actor LIKE ? ESCAPE '\\' OR id = ?)",
+        );
+        params.push(like, like, like, text);
+    }
+    const from = before === null ? null : Number(before);
+    if (from !== null && !Number.isSafeInteger(from)) throw new Error('"before" is not a record position');
+    const size = Math.min(Math.max(parseInt(limit) || 50, 1), 200);
+
+    const db = getDb();
+    const count = (clause, args = []) =>
+        db.prepare(`SELECT COUNT(*) n FROM decision_ledger ${clause}`).get(...args).n;
+    const rows = db
+        .prepare(
+            `SELECT rowid AS position, * FROM decision_ledger
+             WHERE ${[...where, ...(from === null ? [] : ['rowid < ?'])].join(' AND ')}
+             ORDER BY rowid DESC LIMIT ?`,
+        )
+        .all(...params, ...(from === null ? [] : [from]), size + 1);
+    const page = rows.slice(0, size);
+    const withHashes = (r) => ({ ...rowToBody(r), prevHash: r.prev_hash, hash: r.hash });
+    const later = db.prepare(
+        `SELECT * FROM decision_ledger WHERE ${GATE_RECORD} = ? ORDER BY rowid ASC LIMIT 20`,
+    );
+    return {
+        total: count(''),
+        entries: count(`WHERE ${GATE_RECORD} IS NULL`),
+        matching: count(`WHERE ${where.join(' AND ')}`, params),
+        records: page.map((r) => ({
+            position: r.position,
+            record: withHashes(r),
+            after: later.all(r.id).map(withHashes),
+        })),
+        older: rows.length > size ? page.at(-1).position : null,
+    };
 }
 
 /** Full trace for one request: every decision, oldest first. */

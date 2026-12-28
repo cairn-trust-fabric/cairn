@@ -42,6 +42,7 @@ import { VAULT_DIR, ROOT_DIR } from '../../config/index.js';
 import { getDb, initDb } from '../memory/db.js';
 import { verifyChain, anchorCoverage } from '../trust/ledgerStore.js';
 import { coverageSummary, formatDuration } from '../trust/ledgerCoverage.js';
+import { RECORD_KIND } from '../trust/callRecord.js';
 import { summariseActorEras, describeActor, ACTOR_ERA } from '../trust/actorEra.js';
 
 const BUNDLE_ROOT = () => path.join(VAULT_DIR, 'compliance');
@@ -511,6 +512,14 @@ export async function exportEvidenceBundle({
         node = { name: null, fingerprint: null, state: 'UNKNOWN', nameBasis: null, error: e.message };
     }
 
+    const ofKind = (kind) =>
+        ledgerRows.filter((row) => {
+            try {
+                return JSON.parse(row.payload)?.kind === kind;
+            } catch {
+                return false; // an unreadable payload is counted as a record and as no kind
+            }
+        }).length;
     const manifest = {
         bundleVersion: 1,
         product: 'CAIRN Trust Fabric',
@@ -519,7 +528,12 @@ export async function exportEvidenceBundle({
         window: { from: from || 'beginning-of-record', to: to || 'now' },
         reason,
         counts: {
+            // Every ledger record, and it has to stay that: a reader compares it
+            // with the lines of ledger.jsonl. The two below say how many of them
+            // are what followed a decision rather than a decision.
             decisions: ledgerRows.length,
+            humanAnswers: ofKind(RECORD_KIND.HUMAN_DECISION),
+            callOutcomes: ofKind(RECORD_KIND.CALL_OUTCOME),
             spans: spanLines ? spanLines.split('\n').length : 0,
             auditEvents: auditLines ? auditLines.split('\n').length : 0,
             // `auditEvents: 0` is ambiguous on its own -- no events, or no read.
@@ -843,7 +857,7 @@ Generated ${manifest.generatedAt} by ${manifest.product}.
 Window: ${manifest.window.from} → ${manifest.window.to}
 Reason: ${manifest.reason}
 
-Contents: ${manifest.counts.decisions} decision record(s), ${manifest.counts.spans} execution span(s), ${manifest.counts.auditEvents} audit event(s).${manifest.counts.auditStreamRead ? '' : ` **The audit stream could not be read (${manifest.counts.auditStreamError}), so the audit event count above is NOT a statement that the window was empty.**`}${manifest.counts.auditFilesSkipped.length ? ` **${manifest.counts.auditFilesSkipped.length} audit file(s) could not be read and are absent from this bundle: ${manifest.counts.auditFilesSkipped.map((f) => `${f.file} (${f.error})`).join('; ')}. The count above is therefore a FLOOR, not a total.**` : ''}${manifest.counts.auditMalformedLines ? ` ${manifest.counts.auditMalformedLines} malformed audit line(s) were skipped.` : ''}
+Contents: ${manifest.counts.decisions} ledger record(s), of which ${manifest.counts.humanAnswers} are a person's answer and ${manifest.counts.callOutcomes} are how a call ended, ${manifest.counts.spans} execution span(s), ${manifest.counts.auditEvents} audit event(s).${manifest.counts.auditStreamRead ? '' : ` **The audit stream could not be read (${manifest.counts.auditStreamError}), so the audit event count above is NOT a statement that the window was empty.**`}${manifest.counts.auditFilesSkipped.length ? ` **${manifest.counts.auditFilesSkipped.length} audit file(s) could not be read and are absent from this bundle: ${manifest.counts.auditFilesSkipped.map((f) => `${f.file} (${f.error})`).join('; ')}. The count above is therefore a FLOOR, not a total.**` : ''}${manifest.counts.auditMalformedLines ? ` ${manifest.counts.auditMalformedLines} malformed audit line(s) were skipped.` : ''}
 
 ## Why you should not have to trust CAIRN
 
@@ -940,6 +954,20 @@ ${attributionSection(attribution)}
 Pick any \`traceId\` from \`ledger.jsonl\` and filter all three files by it. You
 will see the authorisation decision (who, what policy, allowed or refused), the
 execution spans that followed, and the surrounding audit events — in order.
+
+**\`EXECUTED\` on a gate decision means "allowed", not "ran".** It is written before
+anybody is asked and before the tool starts. What followed is in later records whose
+\`payload.gateRecord\` is that decision's \`id\`:
+
+| \`payload.kind\` | \`outcome\` | Meaning |
+| --- | --- | --- |
+| \`human-decision\` | \`APPROVED\`, \`DECLINED\` | What a person answered, or that nobody did |
+| \`call-outcome\` | \`RETURNED\` | The tool ran and returned. Not that it did what was wanted |
+| \`call-outcome\` | \`FAILED\` | The tool raised an error |
+| \`call-outcome\` | \`DECLINED\`, \`NOT_RUN\` | The tool did not run |
+
+A decision with no such record was written by a version before these existed, or the
+process stopped during the call. The bundle cannot say which.
 
 ## 7. Which control does each artefact speak to
 

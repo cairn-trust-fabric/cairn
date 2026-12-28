@@ -53,6 +53,7 @@ const PAGES = {
     'public/licensing.html': ['public/licensing.css', 'public/licensing.html'],
     // Rendered into the main window.
     'public/components/index.js': ['public/styles/index.css', 'public/index.html'],
+    'public/components/record.js': ['public/styles/index.css', 'public/index.html'],
 };
 
 const MARKUP = Object.keys(PAGES);

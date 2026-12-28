@@ -39,6 +39,8 @@
  * note, same reason: the stale direction is the one that reassures.
  */
 
+import { noteNotRun } from './callRecord.js';
+
 let _note = null;
 
 /**
@@ -50,6 +52,8 @@ let _note = null;
  */
 export function noteRefusal({ source, code = null, tool = null }) {
     _note = { source, code, tool };
+    // Inside a dispatched call this is a refusal after the gate, and the chain says so.
+    noteNotRun(`Refused after the gate by the ${source}${code ? ` (${code})` : ''}.`);
 }
 
 /** Take and clear the note. Null means the last call was not refused by us. */

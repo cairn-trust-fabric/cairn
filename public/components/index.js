@@ -909,7 +909,7 @@ function initCairnApp() {
         const isOk = status === 'PASSED';
         const isMissing = status === 'MISSING';
         const color = isOk ? '#10b981' : isMissing ? '#ef4444' : '#f59e0b';
-        const badgeText = isOk ? 'OK OK' : isMissing ? 'FAIL Missing' : 'WARNING Check';
+        const badgeText = isOk ? 'OK' : isMissing ? 'Missing' : status === 'OPTIONAL' ? 'Optional' : 'Check';
         let actionHtml = '';
         if (!isOk && installLink) {
             actionHtml += `<a href="#" onclick="window._openExternalLink('${installLink}')" style="font-size: var(--text-xs); color:#38bdf8; display:block; margin-top:0.2rem;"><i class="fas fa-external-link-alt"></i> Download / Install</a>`;
@@ -1008,10 +1008,10 @@ function initCairnApp() {
         );
 
         // API Key row
-        const keyStatus = configStatus.hasApiKey ? 'PASSED' : 'WARN';
+        const keyStatus = configStatus.hasApiKey ? 'PASSED' : 'OPTIONAL';
         const keyDetail = configStatus.hasApiKey
             ? 'Gemini API key configured'
-            : 'Not configured — required for cloud intelligence';
+            : 'Not set. CAIRN works with local models without it.';
         html += renderPrereqRow('fas fa-key', 'Cloud API Key (Gemini)', keyStatus, keyDetail, null, null);
 
         listEl.innerHTML = html;

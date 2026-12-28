@@ -6,6 +6,7 @@
 
 import { getPersona } from '../config/personas.js';
 import { logAudit } from '../utils/audit.js';
+import { recordHumanDecision } from '../trust/callRecord.js';
 
 const pendingApprovals = new Map();
 
@@ -75,7 +76,7 @@ export function resolveApproval(requestId, rawDecision) {
                       received,
                   },
         );
-        pending.resolve(decision);
+        pending.resolve({ decision, how: recognised ? 'user' : 'unrecognised_decision' });
         pendingApprovals.delete(requestId);
     }
 }
@@ -208,10 +209,17 @@ export async function requestApproval(toolName, args, taskId, agentRole, broadca
                 `five minutes for an answer that cannot arrive.`,
             { toolName, requestId, reason: noChannel ? 'no_channel' : 'no_listener' },
         );
+        await recordHumanDecision({
+            toolName,
+            decision: 'deny',
+            how: noChannel ? 'no_channel' : 'no_listener',
+            sessionId: activeSessionId,
+            requestId,
+        });
         return 'deny';
     }
 
-    return new Promise((resolve) => {
+    const answer = await new Promise((resolve) => {
         const entry = { resolve, timer: null, toolName, description, sessionId: activeSessionId };
         pendingApprovals.set(requestId, entry);
 
@@ -250,7 +258,7 @@ export async function requestApproval(toolName, args, taskId, agentRole, broadca
                         `Approval for '${toolName}' timed out after 5 minutes with no response; denied automatically.`,
                         { toolName, requestId, reason: 'timeout' },
                     );
-                    resolve('deny');
+                    resolve({ decision: 'deny', how: 'timeout' });
                 }
             },
             5 * 60 * 1000,
@@ -267,4 +275,8 @@ export async function requestApproval(toolName, args, taskId, agentRole, broadca
         // `unref` is absent on some timer shims, so it is called defensively.
         entry.timer?.unref?.();
     });
+    // Awaited before the caller learns the answer, so the chain never shows an
+    // outcome ahead of the approval that led to it.
+    await recordHumanDecision({ toolName, ...answer, sessionId: activeSessionId, requestId });
+    return answer.decision;
 }

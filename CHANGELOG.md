@@ -6,6 +6,43 @@ Versions are set only by `node scripts/version.js`, which is the single source o
 `package.json`, `src/version.js` and the installer names. `npm run build` refuses
 to package a version that has no section here — see `scripts/check-version.js`.
 
+## [Unreleased]
+
+**The record now says what a person answered and how each call ended, the console
+opens on it, and CAIRN Trace brings the same kind of record to coding agents that
+do not run through CAIRN.**
+
+### Added
+
+- **CAIRN Trace** (`tools/cairn-trace/`), one file with no dependencies. It
+  records a coding agent's tool calls in a hash-chained file, and `check` compares
+  that file with the agent's own transcript to name any call the record missed.
+  Run inside real Claude Code; Codex and Cursor support is written from their
+  documentation and has not been run inside them.
+- **The record, in Trust & Audit**: every decision, one line per call, with
+  search and filters, and recorded coding-agent sessions beside it.
+
+### Changed
+
+- **Trust & Audit is second in the navigation.** Setup and running screens are
+  grouped below it.
+- **The first-run check calls a Gemini key optional**, which it is.
+
+### Fixed
+
+- **The ledger said EXECUTED for a call a person declined.** The gate writes its
+  record before anybody is asked, and the answer went only to `audit.jsonl`, which
+  is not hash-chained. Every answer is now a ledger record linked to the gate's,
+  and so is how the call ended. Records from earlier versions are unchanged.
+- **An external agent refused before the gate left no ledger record.** It does now.
+- **While the fleet benchmark ran, every tool call was answered by its mocks.**
+  The benchmark runs by itself on a first start. A real `save_script` in that time
+  was told "Accepted" and nothing was saved; no call met the gate or left a
+  record. The mocks now answer only the benchmark.
+- **On a narrow window the send button was off the screen.**
+
+---
+
 ## [2.11.1] - 2026-12-14
 
 **Three display fixes found on the 2.11.0 walk. The gate, the ledger and the

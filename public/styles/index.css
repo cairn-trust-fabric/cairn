@@ -574,6 +574,147 @@ h3 {
     overflow: auto;
 }
 
+/* ── THE RECORD ──────────────────────────────────────────────────────────────
+ * One line per record, opened in place. A list and not a table: the columns have
+ * to survive a narrow window, and a reader scans down for the odd one out. */
+.record-card {
+    height: auto;
+    margin-bottom: 1rem;
+}
+
+/* These sit in a row or inside a record, not on the bottom edge of a card. */
+.record-card .action-btn {
+    margin-top: 0;
+}
+
+.record-count {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+.record-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.record-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.record-filter[aria-pressed='true'] {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+}
+
+.record-search {
+    flex: 1 1 220px;
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--text-main);
+    font: inherit;
+    font-size: var(--text-sm);
+    padding: 0.45rem 0.7rem;
+}
+
+.record-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.record-row {
+    border-top: 1px solid var(--border-color);
+}
+
+.record-row > summary {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0.55rem 0.25rem;
+    cursor: pointer;
+    font-size: var(--text-sm);
+    list-style: none;
+}
+
+.record-row > summary::-webkit-details-marker {
+    display: none;
+}
+
+.record-row > summary:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.record-time {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.record-what {
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.record-who {
+    color: var(--text-muted);
+}
+
+.record-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.25rem 0.25rem 0.9rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: #cfd8e6;
+}
+
+.record-body p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.record-hash {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.record-older {
+    align-self: center;
+}
+
+.nav-group {
+    margin: 0.6rem 0 0;
+    padding: 0.6rem 1rem 0;
+    border-top: 1px solid var(--border-color);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+    .record-row > summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .record-time {
+        grid-column: 1 / -1;
+    }
+}
+
 /* ── MODEL LIBRARY: CHOOSING A BUILD ────────────────────────────────────────
  *
  * Until 2026-08-16 only the recommended build had a download control and every
@@ -985,6 +1126,9 @@ h3 {
 
 .main-content {
     flex: 1;
+    /* A flex child will not shrink below its content without this, and a long model name in
+     * the header then pushes the send button off a small window. */
+    min-width: 0;
     position: relative;
     display: flex;
     flex-direction: column;

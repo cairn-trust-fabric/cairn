@@ -1789,6 +1789,66 @@ app.get('/api/trust/coverage', async (req, res) => {
     }
 });
 
+/**
+ * The record itself, across every conversation.
+ *
+ * Until this existed the console showed the current conversation and a COUNT of
+ * the rest, so an install with thousands of records opened on an empty card. The
+ * record was complete and nobody could read it without exporting it.
+ *
+ * Read-only and outside the gate, for the reason `/api/trust/status` gives.
+ */
+app.get('/api/ledger/records', async (req, res) => {
+    try {
+        const { browseDecisions } = await import('../trust/ledgerStore.js');
+        const { describeEntry } = await import('../trust/describeRecord.js');
+        const page = browseDecisions({
+            before: req.query.before ?? null,
+            limit: req.query.limit,
+            show: String(req.query.show || 'all'),
+            q: String(req.query.q || '').slice(0, 200),
+        });
+        res.json({
+            ...page,
+            records: page.records.map((entry) => ({ position: entry.position, ...describeEntry(entry) })),
+        });
+    } catch (e) {
+        res.status(400).json({ error: e.message });
+    }
+});
+
+app.get('/api/ledger/records/:id', async (req, res) => {
+    try {
+        const { getDecision, recordMatchesItsHash } = await import('../trust/ledgerStore.js');
+        const record = getDecision(req.params.id);
+        if (!record) return res.status(404).json({ error: 'There is no record with that id.' });
+        res.json({ record, matchesItsHash: recordMatchesItsHash(record) });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+/** What CAIRN Trace has recorded of coding agents that do not run inside CAIRN. */
+app.get('/api/agent-traces', async (req, res) => {
+    try {
+        const { agentTraces } = await import('../trust/agentTraces.js');
+        res.json(agentTraces());
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+app.get('/api/agent-traces/:session', async (req, res) => {
+    try {
+        const { agentTraceSession } = await import('../trust/agentTraces.js');
+        const found = agentTraceSession(req.params.session);
+        if (!found) return res.status(404).json({ error: 'There is no session with that id.' });
+        res.json(found);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 app.get('/api/trust/activity', async (req, res) => {
     try {
         const { initLedger } = await import('../trust/ledgerStore.js');

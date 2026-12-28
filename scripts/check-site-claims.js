@@ -1638,6 +1638,132 @@ async function sourcesFromReleases(limit = 50) {
 }
 
 /**
+ * The distribution's `validation/README.md` against the release it names.
+ *
+ * ── THE PAGE QUOTED THE WRONG .deb FOR TWO RELEASES (found 2026-12-14) ──────
+ *
+ * The page tells a reader to verify a download and then names the `.deb`
+ * SHA-256 the published gate result was taken from. That line was last edited
+ * for 2.10.17. 2.10.18 and 2.11.0 both updated "Applies to:", the commands and
+ * the table, and left the hash, so a reader following the page to the letter
+ * got a mismatch against a correct download. The release's own SHA256SUMS were
+ * right throughout; nothing compared the page with them. This does.
+ *
+ * Pure, so the rules are testable without GitHub:
+ *   - the page must say which release it applies to, and quote one `.deb` hash;
+ *   - that release's SHA256SUMS must list a `.deb` with exactly that hash;
+ *   - it may name a release NEWER than the latest published one (a draft being
+ *     cut, which is when this page is edited) but never an OLDER one.
+ *
+ * Returns a list of problems; empty means it holds.
+ */
+export function validationPageProblems({ readme, latestTag, sums }) {
+    const problems = [];
+    const applies = /\*\*Applies to:\*\*\s*CAIRN Trust Fabric\s+(\d+\.\d+\.\d+)/.exec(readme ?? '');
+    if (!applies) return ['validation/README.md has no "**Applies to:** CAIRN Trust Fabric X.Y.Z" line.'];
+    const version = applies[1];
+
+    const quoted = [
+        ...(readme ?? '').matchAll(/\.deb`?[^`\n]*?\n?[^`\n]*?SHA-256\s*\n?\s*`([0-9a-f]{64})`/gi),
+    ].map((m) => m[1]);
+    if (quoted.length !== 1) {
+        problems.push(
+            `validation/README.md should quote exactly one .deb SHA-256 and quotes ${quoted.length}; ` +
+                'the check cannot tell which one a reader is meant to use.',
+        );
+    }
+
+    const cmp = (a, b) => {
+        const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+        for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+        return 0;
+    };
+    if (latestTag && /^\d+\.\d+\.\d+$/.test(latestTag) && cmp(version, latestTag) < 0) {
+        problems.push(
+            `validation/README.md applies to ${version}, older than the latest release ${latestTag}.`,
+        );
+    }
+
+    if (sums == null) {
+        problems.push(`Release ${version} has no SHA256SUMS.txt to compare the quoted hash with.`);
+    } else if (quoted.length === 1) {
+        const deb = sums
+            .split(/\r?\n/)
+            .map((l) => /^([0-9a-f]{64})\s+\*?(\S+\.deb)$/i.exec(l.trim()))
+            .find(Boolean);
+        if (!deb) problems.push(`Release ${version}'s SHA256SUMS.txt lists no .deb.`);
+        else if (deb[1].toLowerCase() !== quoted[0].toLowerCase()) {
+            problems.push(
+                `validation/README.md quotes .deb SHA-256 ${quoted[0].slice(0, 16)}…, but release ${version}'s ` +
+                    `SHA256SUMS.txt has ${deb[1].slice(0, 16)}… for ${deb[2]}. A reader verifying a correct ` +
+                    'download against this page gets a mismatch.',
+            );
+        }
+    }
+    return problems;
+}
+
+/** Fetches what `validationPageProblems` judges. Could-not-look is exit 2, never a pass. */
+async function checkValidationPage() {
+    const { execFile } = await import('node:child_process');
+    const { promisify } = await import('node:util');
+    const run = promisify(execFile);
+    // The latest PUBLISHED release. `gh release list` includes drafts for an
+    // authenticated caller, and the page is edited while one is in progress.
+    let latestTag = null;
+    try {
+        latestTag = JSON.parse(
+            (await run('gh', ['release', 'view', '--repo', RELEASE_REPO, '--json', 'tagName'])).stdout,
+        ).tagName;
+    } catch (e) {
+        unchecked(
+            `Could not read the latest release of ${RELEASE_REPO} (${e.message.split('\n')[0]}).`,
+            'Refusing to report a pass on a comparison that was not made.',
+        );
+    }
+    let readme;
+    try {
+        ({ stdout: readme } = await run(
+            'gh',
+            [
+                'api',
+                `repos/${RELEASE_REPO}/contents/validation/README.md`,
+                '-H',
+                'Accept: application/vnd.github.raw',
+            ],
+            { maxBuffer: 8 * 1024 * 1024 },
+        ));
+    } catch (e) {
+        unchecked(
+            `Could not read validation/README.md from ${RELEASE_REPO} (${e.message.split('\n')[0]}).`,
+            'Refusing to report a pass on a page that was not read.',
+        );
+    }
+    const version = /\*\*Applies to:\*\*\s*CAIRN Trust Fabric\s+(\d+\.\d+\.\d+)/.exec(readme)?.[1];
+    let sums = null;
+    if (version) {
+        try {
+            // Works on a draft too, with the CLI's token: the page is edited while
+            // the release it names is still a draft.
+            ({ stdout: sums } = await run('gh', [
+                'release',
+                'download',
+                version,
+                '--repo',
+                RELEASE_REPO,
+                '--pattern',
+                'SHA256SUMS.txt',
+                '--output',
+                '-',
+            ]));
+        } catch {
+            sums = null;
+        }
+    }
+    return validationPageProblems({ readme, latestTag, sums });
+}
+
+/**
  * `public/**.html` in THIS repository — the sixth surface.
  *
  * Its own loader rather than `--dir .`, for two reasons. The directory walker
@@ -1757,6 +1883,23 @@ async function main() {
         hits.push(...found);
     }
 
+    // --releases also holds the distribution's validation page to the release it
+    // names. Not a register rule: a checksum is a fact about bytes, so it is
+    // compared with the release's own SHA256SUMS rather than with CLAIMS.md.
+    let validationProblems = [];
+    if (releases) {
+        validationProblems = await checkValidationPage();
+        console.log(
+            `  ${validationProblems.length ? 'FAIL' : 'ok  '}  validation/README.md against its release's SHA256SUMS`,
+        );
+        if (validationProblems.length) {
+            console.error(`\n  FAILED  the validation page does not match its release:\n`);
+            for (const p of validationProblems) console.error(`    - ${p}`);
+            console.error('');
+            process.exitCode = 1;
+        }
+    }
+
     if (undeclared.length) {
         console.error(`\n  FAILED  ${undeclared.length} page(s) on disk that \`--live\` does not fetch:\n`);
         for (const p of undeclared) console.error(`      ${p}`);
@@ -1769,7 +1912,8 @@ async function main() {
     }
 
     if (hits.length === 0) {
-        if (!undeclared.length) console.log(`\n  PASSED  nothing on the site contradicts the register.\n`);
+        if (!undeclared.length && !validationProblems.length)
+            console.log(`\n  PASSED  nothing on the site contradicts the register.\n`);
         return;
     }
 

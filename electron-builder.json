@@ -30,10 +30,10 @@
     "!tests/**/*",
     "!dist/**/*",
     "!tools/licence-minter/**",
-  "!tools/cairn-metrics/**",
-  "!tools/licence-server.js",
-  "!tools/license-cli.js",
-  "!ISSUER-PRIVATE-KEY.pem",
+    "!tools/cairn-metrics/**",
+    "!tools/licence-server.js",
+    "!tools/license-cli.js",
+    "!ISSUER-PRIVATE-KEY.pem",
     "!**/ISSUER-PRIVATE-KEY.pem",
     "!**/*.private.pem",
     "!config/key_backups/**/*",
@@ -41,7 +41,15 @@
     "!scratch/**/*",
     "!danger_test/**/*"
   ],
-  "asarUnpack": ["bin/**/*", "tools/cairn-aggregate/**/*", "public/assets/icon.ico", "public/assets/icon.png", "public/assets/tray-16.png", "public/assets/tray-32.png"],
+  "asarUnpack": [
+    "bin/**/*",
+    "tools/cairn-aggregate/**/*",
+    "tools/cairn-trace/**/*",
+    "public/assets/icon.ico",
+    "public/assets/icon.png",
+    "public/assets/tray-16.png",
+    "public/assets/tray-32.png"
+  ],
   "extraMetadata": {
     "main": "src/desktop/main.js"
   },

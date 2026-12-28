@@ -5,7 +5,7 @@
     "cairn-mcp": "bin/cairn-mcp.js",
     "cairn-integrate": "bin/cairn-integrate.js"
   },
-  "description": "CAIRN Trust Fabric - Local-First Hybrid AI Agent Architecture with Governance, Verification, and Multi-Model Intelligence",
+  "description": "Open-source audit trail for AI agents: decides before a tool runs, records what happened in a hash-chained ledger, and checks what the record missed",
   "author": {
     "name": "CAIRN Enterprise Systems",
     "email": "cyarwood80@users.noreply.github.com"
