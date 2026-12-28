@@ -9,8 +9,8 @@
 // never be rendered as a value.
 
 export const VERSION = '2.11.1';
-export const GIT_SHA = '3564e5d';
-export const BUILT_AT = '2026-12-28T10:44:00.686Z';
+export const GIT_SHA = '7474555';
+export const BUILT_AT = '2026-12-28T10:47:04.142Z';
 // True when uncommitted changes were present at generation. An audit record from
 // a dirty tree cannot be tied to a commit, and a reader is entitled to know that.
 export const BUILT_FROM_DIRTY_TREE = false;
