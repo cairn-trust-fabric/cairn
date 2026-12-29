@@ -8,9 +8,9 @@
 // packaged build from a tarball, for instance. Null means "not recorded" and must
 // never be rendered as a value.
 
-export const VERSION = '2.11.1';
-export const GIT_SHA = '1236e17';
-export const BUILT_AT = '2026-12-28T11:05:56.161Z';
+export const VERSION = '2.12.0';
+export const GIT_SHA = '586e42c';
+export const BUILT_AT = '2026-12-29T16:59:58.993Z';
 // True when uncommitted changes were present at generation. An audit record from
 // a dirty tree cannot be tied to a commit, and a reader is entitled to know that.
 export const BUILT_FROM_DIRTY_TREE = false;

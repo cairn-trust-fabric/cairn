@@ -8,12 +8,28 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distDir = path.resolve(__dirname, '..', 'dist');
 
+/**
+ * Refuse to clean while CAIRN is running, rather than closing it.
+ *
+ * This used to `taskkill /f` every "CAIRN Trust Fabric.exe" without a word. The
+ * login entry of a build started from dist/ points into dist/, so the process it
+ * closed on 2026-12-29 was the operator's own CAIRN, in use, during a release.
+ */
+function refuseIfRunning() {
+    if (process.platform !== 'win32') return;
+    const list = execSync('tasklist /fi "imagename eq CAIRN Trust Fabric.exe" /fo csv /nh').toString();
+    if (!list.includes('CAIRN Trust Fabric.exe')) return;
+    console.error(
+        '[CLEAN] REFUSED: CAIRN is running on this machine, and cleaning dist/ could break it.\n' +
+            '        Quit it from its tray icon, then build again. Nothing was removed.',
+    );
+    process.exit(1);
+}
+
 async function cleanDist() {
+    refuseIfRunning();
     try {
         if (process.platform === 'win32') {
-            try {
-                execSync('taskkill /f /im "CAIRN Trust Fabric.exe"', { stdio: 'ignore' });
-            } catch {}
             try {
                 execSync('taskkill /f /im "CAIRN Trust Fabric Setup 2.0.0.exe"', { stdio: 'ignore' });
             } catch {}

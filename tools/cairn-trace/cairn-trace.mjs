@@ -1201,7 +1201,20 @@ export function main(argv, out = (s) => process.stdout.write(`${s}\n`)) {
     return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+/**
+ * True when this file is the program being run rather than imported. A host such as the CAIRN
+ * desktop app starts with an argument that is not a file (`--hidden`), and must still be able
+ * to import this.
+ */
+function startedDirectly() {
+    try {
+        return import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href;
+    } catch {
+        return false;
+    }
+}
+
+if (startedDirectly()) {
     try {
         process.exitCode = main(process.argv.slice(2));
     } catch (err) {

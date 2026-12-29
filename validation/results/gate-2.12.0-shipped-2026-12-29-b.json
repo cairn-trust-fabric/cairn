@@ -1,0 +1,151 @@
+{
+  "measured_at": "2026-12-29T17:30:17.173Z",
+  "tool": "scripts/measure-gate.js",
+  "measured_against": {
+    "version": "2.12.0"
+  },
+  "iterations": 500,
+  "approvals_triggered": 0,
+  "host": {
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900K",
+    "logical_cores": 24,
+    "total_ram_gb": 31.7,
+    "platform": "win32",
+    "release": "10.0.26300",
+    "node": "v24.2.0"
+  },
+  "caveat": "Per-decision latency for ONE sequential caller. The per-second figures are 1/latency, not a throughput or concurrency measurement. The mandatory-approval path is excluded: it blocks on a human.",
+  "scenarios": [
+    {
+      "label": "read",
+      "n": 500,
+      "min": 0.1938000000000102,
+      "p50": 0.2342999999999904,
+      "p95": 0.41729999999998313,
+      "p99": 2.1399000000000115,
+      "max": 6.255999999999972,
+      "mean": 0.31668259999999965,
+      "note": "READ tool, no payload"
+    },
+    {
+      "label": "write",
+      "n": 500,
+      "min": 0.17739999999997735,
+      "p50": 0.26729999999997744,
+      "p95": 0.4134000000000242,
+      "p99": 6.454499999999996,
+      "max": 27.83190000000002,
+      "mean": 0.4194034000000005,
+      "note": "WRITE tool carrying a path argument"
+    },
+    {
+      "label": "execute_ast",
+      "n": 500,
+      "min": 0.36449999999967986,
+      "p50": 361.13529999999446,
+      "p95": 410.17459999999846,
+      "p99": 570.9778000000078,
+      "max": 780.6694000000007,
+      "mean": 356.0935740000001,
+      "note": "EXECUTE with a payload - both AST analysers eligible"
+    },
+    {
+      "label": "execute_critical",
+      "n": 500,
+      "min": 0.19630000001052395,
+      "p50": 0.28879999998025596,
+      "p95": 0.4878000000026077,
+      "p99": 2.335800000000745,
+      "max": 36.60659999999916,
+      "mean": 0.44745280000026105,
+      "note": "EXECUTE already CRITICAL - AST skipped, cannot raise further"
+    },
+    {
+      "label": "denied",
+      "n": 500,
+      "min": 0.17770000000018626,
+      "p50": 0.24609999998938292,
+      "p95": 0.4006999999983236,
+      "p99": 2.20250000001397,
+      "max": 7.913799999980256,
+      "mean": 0.3534555999998702,
+      "note": "Unclassified tool name - denied before the expensive work"
+    }
+  ],
+  "components": [
+    {
+      "label": "resolveIdentity (warm)",
+      "n": 500,
+      "min": 0.0001999999803956598,
+      "p50": 0.00020000000949949026,
+      "p95": 0.0003000000142492354,
+      "p99": 0.0004000000189989805,
+      "max": 0.0009999999892897904,
+      "mean": 0.00024640000006183983
+    },
+    {
+      "label": "loadCorporatePolicy (warm)",
+      "n": 500,
+      "min": 0.00009999997564591467,
+      "p50": 0.00020000000949949026,
+      "p95": 0.0003000000142492354,
+      "p99": 0.00039999998989515007,
+      "max": 0.0004999999946448952,
+      "mean": 0.00020779999968362973
+    },
+    {
+      "label": "loadCorporatePolicy (forced re-read)",
+      "n": 200,
+      "min": 0.03969999999389984,
+      "p50": 0.043799999984912574,
+      "p95": 0.0896999999822583,
+      "p99": 0.10160000002360903,
+      "max": 0.1767999999865424,
+      "mean": 0.050545999999158084
+    },
+    {
+      "label": "assessRisk (pure, no I/O)",
+      "n": 500,
+      "min": 0.0015999999886844307,
+      "p50": 0.0016999999934341758,
+      "p95": 0.0019000000029336661,
+      "p99": 0.0023999999975785613,
+      "max": 0.0025000000023283064,
+      "mean": 0.0017193999995361083
+    },
+    {
+      "label": "scanPowerShellAst (spawns powershell.exe)",
+      "n": 60,
+      "min": 0.0018000000272877514,
+      "p50": 360.7043999999878,
+      "p95": 414.343200000003,
+      "p99": 461.14749999999185,
+      "max": 461.14749999999185,
+      "mean": 337.89472666666796
+    },
+    {
+      "label": "scanJavaScriptAst (parses in process)",
+      "n": 500,
+      "min": 0.006399999983841553,
+      "p50": 0.00869999997667037,
+      "p95": 0.021300000022165477,
+      "p99": 0.07669999997597188,
+      "max": 0.20719999997527339,
+      "mean": 0.012117199998465366
+    },
+    {
+      "label": "appendDecision (ledger write)",
+      "n": 500,
+      "min": 0.0714999999909196,
+      "p50": 0.13209999998798594,
+      "p95": 0.19860000000335276,
+      "p99": 2.2167000000190455,
+      "max": 21.7723999999871,
+      "mean": 0.2486151999986614
+    }
+  ],
+  "cold": {
+    "resolveIdentity": 70.34919999999693,
+    "loadCorporatePolicy": 0.18860000002314337
+  }
+}

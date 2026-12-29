@@ -6,7 +6,7 @@ Versions are set only by `node scripts/version.js`, which is the single source o
 `package.json`, `src/version.js` and the installer names. `npm run build` refuses
 to package a version that has no section here — see `scripts/check-version.js`.
 
-## [Unreleased]
+## [2.12.0] - 2026-12-29
 
 **The record now says what a person answered and how each call ended, the console
 opens on it, and CAIRN Trace brings the same kind of record to coding agents that
@@ -30,6 +30,9 @@ do not run through CAIRN.**
 - **Trust & Audit is second in the navigation.** Setup and running screens are
   grouped below it.
 - **The first-run check calls a Gemini key optional**, which it is.
+- **A decision takes about 0.01 to 0.04 ms longer** than in 2.11.1, measured from the
+  published packages: 0.23–0.31 ms at the median for one that runs no code. Recording
+  how the call ended is a second write, after the call, and is not in that figure.
 
 ### Fixed
 

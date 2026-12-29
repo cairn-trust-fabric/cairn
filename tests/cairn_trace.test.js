@@ -10,7 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
     GENESIS,
@@ -450,5 +450,18 @@ describe('a second implementation', () => {
         const file = path.join(dir, 'trace.jsonl');
         fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"finished"', '"failed"'));
         expect(py().status).toBe(1);
+    });
+});
+
+describe('imported by a program whose first argument is not a file', () => {
+    // CAIRN's own login entry starts the desktop app with `--hidden`. Found in the packaged
+    // 2.12.0 build: the console's list of agent sessions answered with a 500.
+    test.each([['--hidden'], ['--user-data-dir=C:\\nowhere'], [undefined]])('argv[1] = %s', (first) => {
+        const code = `process.argv[1] = ${JSON.stringify(first)};
+            const m = await import(${JSON.stringify(pathToFileURL(TOOL).href)});
+            console.log(typeof m.readTrace);`;
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
+        expect(r.stderr).toBe('');
+        expect(r.stdout.trim()).toBe('function');
     });
 });

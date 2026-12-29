@@ -240,6 +240,10 @@ against the product.
 
 ## Stage 4 — Build, hash, sign
 
+**Quit CAIRN first if it runs on the build machine.** `scripts/clean.js` refuses
+while it is running. Until 2026-12-29 it closed it without asking, and closed the
+operator's own during the 2.12.0 build.
+
 **Build Windows first, then Linux, then sign. The order is not arbitrary.**
 
 ```bash
@@ -319,6 +323,11 @@ node dist/verify-release.cjs
 > been running for nearly six hours. Check `curl http://127.0.0.1:3000/api/health`
 > before launching the packaged binary — if something answers and it isn't
 > yours to kill, stop and ask before proceeding.
+
+**Start it with `--hidden`, as the login entry does, and open Trust & Audit —
+added 2026-12-29.** Started that way, the first 2.12.0 build answered
+`/api/agent-traces` with a 500 that no source run showed. Read the console's
+network log for anything that is not a 2xx.
 
 Confirm it serves, and that `/api/health` reports the version being released.
 

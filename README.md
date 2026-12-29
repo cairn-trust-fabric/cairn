@@ -1,4 +1,4 @@
-# CAIRN Trust Fabric (v2.11.1)
+# CAIRN Trust Fabric (v2.12.0)
 
 <div align="center">
 
@@ -6,7 +6,7 @@
 
 ### An open source audit trail for AI agents
 
-[![Release](https://img.shields.io/badge/Release-v2.11.1-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
+[![Release](https://img.shields.io/badge/Release-v2.12.0-2562EB?style=flat-square)](https://github.com/cairn-trust-fabric/cairn/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Containers-14C8A6?style=flat-square)](https://cairnetp.com)
 [![Architecture](https://img.shields.io/badge/Architecture-Dual--Runtime%20Sandbox-7C5AED?style=flat-square)](https://cairnetp.com/#architecture)
 [![Evidence](https://img.shields.io/badge/Evidence-Auditor--verifiable%20export-061220?style=flat-square)](https://cairnetp.com/compliance.html)
@@ -78,7 +78,7 @@ $ cairn-trace check
 5. **Exports.** An evidence bundle that a reviewer can check without CAIRN. Turned on by a paid licence in the
    official builds.
 
-A decision that runs no code measured **0.23–0.30 ms (p50)** on 2.11.1, and about 3.1 ms at the 99th percentile. That
+A decision that runs no code measured **0.23–0.31 ms (p50)** on 2.12.0, and 2 to 7 ms at the 99th percentile. That
 is the decision only. [Re-take the measurement](validation/).
 
 ## What it does not do
